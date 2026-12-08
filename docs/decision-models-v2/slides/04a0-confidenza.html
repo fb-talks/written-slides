@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04a0 · What if the confidence threshold changes?</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Question divider slide before 04-tre-fasce.html in the video script (docs/decision-models-v2/01-intro-jev-video-script.md):
+  "What if the confidence threshold changes?" — framing the three-band pattern where policy lives in code.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 9s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  .qmark { position: absolute; left: 910px; top: 120px; width: 100px; height: 190px; overflow: visible; animation-name: wobble; transform-origin: 50% 90%; }
+  .qmark path { fill: none; stroke: var(--pink); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: draw; }
+  .qmark circle { fill: var(--pink); transform-origin: 50px 170px; transform: scale(0); animation-name: dot; }
+
+  .title {
+    position: absolute; left: 120px; right: 120px; top: 355px; margin: 0; text-align: center;
+    font-family: var(--hand); font-weight: 400; font-size: 92px; line-height: 1.18;
+  }
+  .title span { display: block; opacity: 0; }
+  .t1 { animation-name: t1; }
+  .t2 { animation-name: t2; }
+  .t2 em { font-style: normal; color: var(--pink); position: relative; }
+  .t2 em::after {
+    content: ""; position: absolute; left: 0; bottom: -8px; height: 10px; width: 0;
+    border-radius: 5px; background: var(--pink); animation-name: under;
+  }
+
+  /* ---------- Mini threshold bar ---------- */
+  .bar-wrap { position: absolute; left: 510px; top: 700px; width: 900px; opacity: 0; animation-name: bar-in; }
+  .track { position: relative; height: 34px; border-radius: 999px; background: linear-gradient(90deg, var(--red-bg) 0 50%, var(--amber-bg) 50% 100%); border: 2px solid #dfe4ee; overflow: hidden; }
+  .auto-zone { position: absolute; right: 0; top: 0; bottom: 0; width: 22%; background: var(--green-bg); animation-name: zone; }
+  .knob {
+    position: absolute; top: -18px; left: 78%; width: 0; height: 70px; border-left: 4px solid var(--ink);
+    animation-name: slide-knob;
+  }
+  .knob b {
+    position: absolute; left: 50%; top: -44px; transform: translateX(-50%);
+    display: inline-grid; padding: 4px 14px; border-radius: 10px; background: var(--ink); color: #fff;
+    font-family: var(--mono); font-size: 22px; white-space: nowrap;
+  }
+  .knob b span { grid-area: 1 / 1; }
+  .knob b .old { animation-name: old-v; }
+  .knob b .new { opacity: 0; animation-name: new-v; }
+  .hint { margin-top: 28px; text-align: center; font-size: 30px; color: #6b7385; opacity: 0; animation-name: hint; }
+  .hint b { color: var(--ink); }
+
+  /* ---------- Timeline (9s loop) ----------
+     0–4%    scene in              4–22%  question mark drawn + dot pops
+     18–26%  line 1                24–34% line 2 + underline (34–42%)
+     44–50%  confidence bar        54–68% threshold slides from 0.80 to 0.90
+     70–76%  sub-question "Do we have to call the model again?"
+     94%     final frame           96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes draw { 0%, 4% { stroke-dashoffset: 1 } 18%, 100% { stroke-dashoffset: 0 } }
+  @keyframes dot { 0%, 18% { transform: scale(0) } 21% { transform: scale(1.3) } 23%, 100% { transform: scale(1) } }
+  @keyframes wobble { 0%, 24% { transform: rotate(0) } 26% { transform: rotate(-8deg) } 28% { transform: rotate(5deg) } 30%, 100% { transform: rotate(0) } }
+
+  @keyframes t1 { 0%, 18% { opacity: 0; transform: translateY(22px) } 26%, 100% { opacity: 1; transform: none } }
+  @keyframes t2 { 0%, 24% { opacity: 0; transform: translateY(22px) } 34%, 100% { opacity: 1; transform: none } }
+  @keyframes under { 0%, 34% { width: 0 } 42%, 100% { width: 100% } }
+
+  @keyframes bar-in { 0%, 44% { opacity: 0; transform: translateY(14px) } 50%, 100% { opacity: 1; transform: none } }
+  @keyframes slide-knob { 0%, 54% { left: 78% } 68%, 100% { left: 89% } }
+  @keyframes zone { 0%, 54% { width: 22% } 68%, 100% { width: 11% } }
+  @keyframes old-v { 0%, 60% { opacity: 1 } 62%, 100% { opacity: 0 } }
+  @keyframes new-v { 0%, 60% { opacity: 0 } 62%, 100% { opacity: 1 } }
+  @keyframes hint { 0%, 70% { opacity: 0; transform: translateY(10px) } 76%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="kicker"><small>The policy</small>Thresholds</div>
+
+    <svg class="qmark" viewBox="0 0 100 190" aria-hidden="true">
+      <path pathLength="1" d="M16 52 C16 14, 84 8, 84 52 C84 86, 50 86, 50 126" />
+      <circle cx="50" cy="170" r="10" />
+    </svg>
+
+    <h1 class="title">
+      <span class="t1">What if the <em>confidence</em></span>
+      <span class="t2"><em>threshold</em> changes?</span>
+    </h1>
+
+    <div class="bar-wrap">
+      <div class="track"><div class="auto-zone"></div></div>
+      <div class="knob"><b><span class="old">0.80</span><span class="new">0.90</span></b></div>
+      <div class="hint">Do we have to <b>call the model again</b>?</div>
+    </div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

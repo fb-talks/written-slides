@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01e0 · What is a Decision Model?</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Question + Answer slide before 01e-classificatori.html in the video script (docs/decision-models-v2/01-intro-jev-video-script.md):
+  Beat 1 (pauses at 31%): asks "What is a Decision Model?" center-stage.
+  Beat 2: moves the question up and reveals the definition and three-part flow.
+  Probabilities shown are real Jev values on "UGLY!!!" (0.86), same as 08-chiusura.html.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 12s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  /* ---------- Beat 1 → Beat 2: The question ---------- */
+  .question-wrap {
+    position: absolute; left: 120px; right: 120px; top: 162px; text-align: center;
+    transform: translateY(210px) scale(1.12); transform-origin: center top;
+    animation-name: q-move;
+  }
+  .qbadge {
+    display: inline-grid; place-items: center; width: 68px; height: 68px; margin-bottom: 10px;
+    border-radius: 50%; background: var(--pink-bg); border: 3px solid var(--pink);
+    font-family: var(--hand); font-size: 44px; color: var(--pink);
+    opacity: 0; animation-name: qbadge;
+  }
+  .qtitle {
+    margin: 0; font-family: var(--hand); font-size: 66px; font-weight: 400; line-height: 1.12;
+    opacity: 0; animation-name: qtitle;
+  }
+  .qtitle em { font-style: normal; color: var(--pink); position: relative; }
+  .qtitle em::after {
+    content: ""; position: absolute; left: 0; bottom: -8px; height: 10px; width: 0;
+    border-radius: 5px; background: var(--pink); animation-name: qunder;
+  }
+
+  /* ---------- Beat 2: The answer ---------- */
+  .answer {
+    position: absolute; left: 135px; top: 315px; width: 1650px; height: 485px; padding: 36px 48px;
+    border: 2.5px solid var(--ink); opacity: 0; animation-name: answer;
+  }
+  .lead {
+    margin: 0; text-align: center; font-size: 34px; line-height: 1.38; color: var(--ink);
+  }
+  .lead b { background: var(--pink-bg); padding: 2px 10px; border-radius: 8px; font-weight: 700; }
+
+  .flow {
+    margin-top: 34px; display: flex; align-items: stretch; gap: 22px; height: 245px;
+  }
+  .step {
+    flex: 1; padding: 24px 28px; border-radius: 20px; background: var(--stage); border: 2px solid #d5dbe6;
+    display: flex; flex-direction: column; justify-content: space-between; opacity: 0;
+  }
+  .step small { font-size: 18px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6b7385; }
+  .step h4 { margin: 6px 0 8px; font-family: var(--hand); font-size: 38px; font-weight: 400; line-height: 1.1; }
+  .step p { margin: 0; font-size: 22px; color: #4b5565; line-height: 1.35; }
+  .step code {
+    display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 10px;
+    background: #fff; border: 1.5px solid #d5dbe6; font-family: var(--mono); font-size: 20px; color: var(--ink);
+  }
+  .step--dm {
+    flex: 0 0 390px; background: var(--pink-bg); border: 3px solid var(--pink); text-align: center;
+    align-items: center; justify-content: center; gap: 8px;
+  }
+  .step--dm small { color: var(--pink); }
+  .step--dm h4 { font-size: 46px; }
+  .step--out code { border-color: var(--pink); background: var(--pink-bg); color: var(--ink); }
+
+  .arr { align-self: center; font-family: var(--hand); font-size: 48px; color: #8a93a6; opacity: 0; }
+
+  .s1 { animation-name: s1; } .a1 { animation-name: a1; }
+  .s2 { animation-name: s2; } .a2 { animation-name: a2; }
+  .s3 { animation-name: s3; }
+
+  .caption {
+    position: absolute; left: 0; right: 0; top: 848px; text-align: center;
+    font-family: var(--hand); font-size: 54px; opacity: 0; animation-name: caption;
+  }
+
+  /* ---------- Timeline (12s loop) ----------
+     0–4%    scene in
+     5–12%   "?" badge pops + "What is a Decision Model?" fades in center-stage
+     14–22%  "Decision Model" underlined pink
+     31%     STOP: waits for speaker before revealing the answer
+     32–40%  question glides up (qbadge hides) + answer card fades in
+     44–50%  step 1: input + your options
+     52–58%  step 2: Decision Model (single pass)
+     60–66%  step 3: typed answer + probabilities
+     76–82%  closing caption
+     94%     final frame (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes qbadge {
+    0%, 4% { opacity: 0; transform: scale(.5) }
+    9% { opacity: 1; transform: scale(1.12) }
+    12%, 31% { opacity: 1; transform: scale(1) }
+    36%, 100% { opacity: 0; transform: scale(.6) }
+  }
+  @keyframes qtitle { 0%, 6% { opacity: 0; transform: translateY(20px) } 13%, 100% { opacity: 1; transform: none } }
+  @keyframes qunder { 0%, 14% { width: 0 } 22%, 100% { width: 100% } }
+  @keyframes q-move {
+    0%, 31% { transform: translateY(210px) scale(1.12) }
+    39%, 100% { transform: translateY(-58px) scale(1) }
+  }
+
+  @keyframes answer { 0%, 34% { opacity: 0; transform: translateY(24px) } 41%, 100% { opacity: 1; transform: none } }
+  @keyframes s1 { 0%, 44% { opacity: 0; transform: translateY(16px) } 50%, 100% { opacity: 1; transform: none } }
+  @keyframes a1 { 0%, 49% { opacity: 0 } 53%, 100% { opacity: 1 } }
+  @keyframes s2 { 0%, 52% { opacity: 0; transform: scale(.92) } 58%, 100% { opacity: 1; transform: none } }
+  @keyframes a2 { 0%, 57% { opacity: 0 } 61%, 100% { opacity: 1 } }
+  @keyframes s3 { 0%, 60% { opacity: 0; transform: translateY(16px) } 66%, 100% { opacity: 1; transform: none } }
+  @keyframes caption { 0%, 76% { opacity: 0; transform: translateY(12px) } 82%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame" data-stops="0.31">
+  <div class="stage">
+    <div class="kicker"><small>Intro</small>Definition</div>
+
+    <div class="question-wrap">
+      <div class="qbadge">?</div>
+      <h1 class="qtitle">What is a <em>Discriminative Decision Model</em>?</h1>
+    </div>
+
+    <div class="card answer">
+      <p class="lead">
+        A model that <b>doesn't write text</b> — it evaluates your input against
+        <b>the options you pass</b> and returns a <b>probability</b> for each one.
+      </p>
+
+      <div class="flow">
+        <div class="step s1">
+          <div>
+            <small>1 · Every request</small>
+            <h4>Input + your options</h4>
+            <p>Pass any text or image, plus the choices right in the call — no training on your data.</p>
+          </div>
+          <code>polite · critical · insults</code>
+        </div>
+
+        <span class="arr a1">→</span>
+
+        <div class="step step--dm s2">
+          <small>2 · Single pass</small>
+          <h4>Discriminative DM</h4>
+          <p>Scores every option in one pass · 0 output tokens</p>
+        </div>
+
+        <span class="arr a2">→</span>
+
+        <div class="step step--out s3">
+          <div>
+            <small>3 · For your code</small>
+            <h4>Typed choice + confidence</h4>
+            <p>Ready for an <b>if</b>, routing, sorting, or human review.</p>
+          </div>
+          <code>{ choice: "insults", 0.86 }</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="caption">A <span class="underline-pink">classifier you don't train</span> — built to answer your code.</div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>
+

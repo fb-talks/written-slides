@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02c · LLM vs Jev — 1. How they are trained</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Animation for "LLM vs Jev · 1. Maniera di Addestrare" in docs/decision-models-v2/01-intro-jev-video-script.md:
+  matches 02b-come-funziona-llm.html visual language — clean cards, engine boxes, live bars, and minimal text.
+  Left: LLM trained on Next-Token + RLHF → rewarded for fluent sentences → 99% confident tone even when guessing.
+  Right: Jev trained with RLCD → rewarded for calibrated probabilities → 90% confidence = right 9 out of 10 times.
+  Numbers and the 10 calibration dots are illustrative, not measured.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 15s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+  .label { font-size: 19px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6b7385; }
+
+  .phases { position: absolute; right: 110px; top: 72px; display: flex; gap: 10px; }
+  .phases span {
+    padding: 8px 18px; border-radius: 999px; font-family: var(--mono); font-size: 18px; font-weight: 600;
+    background: #fff; border: 1.5px solid #d5dbe6; color: #8a93a6;
+  }
+  .phases .on { background: var(--pink-bg); border-color: var(--pink); color: var(--pink); }
+
+  /* ---------- Two unified 02b-style cards ---------- */
+  .col {
+    position: absolute; top: 210px; width: 830px; height: 600px; padding: 28px 34px;
+    display: flex; flex-direction: column; opacity: 0;
+  }
+  .col--llm { left: 110px; animation-name: c-llm; }
+  .col--jev { left: 980px; animation-name: c-jev; }
+
+  .ctx {
+    margin-top: 10px; padding: 14px 20px; border-radius: 16px; background: var(--stage);
+    border: 1.5px solid #d5dbe6; display: flex; align-items: center; gap: 10px; height: 74px;
+  }
+  .prompt { font-family: var(--mono); font-size: 22px; color: var(--ink); }
+  .tok {
+    display: inline-block; padding: 5px 13px; border-radius: 10px; background: var(--blue-bg);
+    border: 2px solid var(--blue); font-family: var(--mono); font-size: 22px; color: #0a5ca8; opacity: 0;
+  }
+  .tok--pink { background: var(--pink-bg); border-color: var(--pink); color: var(--pink); opacity: 1; }
+  .t1 { animation-name: t1; } .t2 { animation-name: t2; }
+
+  /* ---------- Engine row (mirrors 02b .engine-row) ---------- */
+  .engine-row { margin-top: 22px; display: flex; align-items: center; gap: 20px; }
+
+  .eng-box {
+    width: 225px; height: 226px; border-radius: 22px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; text-align: center; flex: none;
+  }
+  .eng-box b { font-family: var(--hand); font-size: 54px; line-height: 1; color: var(--ink); }
+  .eng-box small { font-size: 20px; font-weight: 600; }
+  .eng-pill {
+    margin-top: 4px; padding: 5px 14px; border-radius: 999px; background: #fff;
+    font-family: var(--mono); font-size: 18px; font-weight: 600;
+  }
+  .eng--llm { border: 3px solid var(--blue); background: var(--blue-bg); animation-name: pulse-llm; }
+  .eng--llm small, .eng--llm .eng-pill { color: #0a5ca8; border-color: var(--blue); }
+  .eng--llm .eng-pill { border: 1.5px solid var(--blue); }
+
+  .eng--jev { border: 3px solid var(--pink); background: var(--pink-bg); animation-name: pulse-jev; }
+  .eng--jev small, .eng--jev .eng-pill { color: var(--pink); }
+  .eng--jev .eng-pill { border: 1.5px solid var(--pink); }
+
+  .arrow-mid { width: 40px; height: 4px; background: var(--ink); position: relative; flex: none; border-radius: 2px; }
+  .arrow-mid::after { content: ""; position: absolute; right: -4px; top: -8px; border: 10px solid transparent; border-left: 14px solid var(--ink); border-right: 0; }
+
+  .stage-box {
+    flex: 1; height: 226px; padding: 18px 22px; border-radius: 18px; background: var(--stage);
+    border: 1.5px solid #d5dbe6; display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  /* Left visual: Fluency vs Reality bars */
+  .mrow { display: grid; grid-template-columns: 112px 1fr 58px; align-items: center; gap: 12px; font-family: var(--mono); font-size: 20px; }
+  .mrow .bar { height: 18px; }
+  .mrow--tone { font-weight: 700; color: #0a5ca8; }
+  .mrow--tone .bar > i { background: var(--blue); width: 0; animation-name: bar-tone; }
+  .mrow--fact { font-weight: 700; color: #b42318; }
+  .mrow--fact .bar > i { background: var(--red); width: 0; animation-name: bar-fact; }
+  .mrow em { font-style: normal; text-align: right; font-size: 19px; }
+
+  .warn-pill {
+    align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: var(--red-bg);
+    border: 1.5px solid var(--red); font-size: 18px; font-weight: 700; color: #b42318;
+    opacity: 0; animation-name: warn-in;
+  }
+
+  /* Right visual: 0.90 calibration across 10 real cases */
+  .cal-bar-row { display: grid; grid-template-columns: 90px 1fr 64px; align-items: center; gap: 12px; font-family: var(--mono); font-size: 21px; font-weight: 700; color: var(--pink); }
+  .cal-bar-row .bar { height: 18px; }
+  .cal-bar-row .bar > i { background: var(--pink); width: 0; animation-name: bar-cal; }
+  .cal-bar-row em { font-style: normal; text-align: right; }
+
+  .dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; }
+  .dot-c {
+    height: 36px; border-radius: 10px; display: grid; place-items: center;
+    font-family: var(--mono); font-size: 19px; font-weight: 700; color: #fff; opacity: 0;
+  }
+  .dot-c.ok { background: var(--green); }
+  .dot-c.ko { background: var(--red); }
+  .d1 { animation-name: d1; } .d2 { animation-name: d2; } .d3 { animation-name: d3; } .d4 { animation-name: d4; } .d5 { animation-name: d5; }
+  .d6 { animation-name: d6; } .d7 { animation-name: d7; } .d8 { animation-name: d8; } .d9 { animation-name: d9; } .d10 { animation-name: d10; }
+
+  .ok-pill {
+    align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: var(--green-bg);
+    border: 1.5px solid var(--green); font-size: 18px; font-weight: 700; color: #067647;
+    opacity: 0; animation-name: ok-in;
+  }
+
+  /* ---------- Bottom consequence card (exact 02b .point style) ---------- */
+  .point {
+    margin-top: auto; height: 132px; padding: 20px 24px; border-radius: 20px; background: #fff;
+    border: 1.5px solid #d5dbe6; display: flex; align-items: center; gap: 22px; opacity: 0;
+  }
+  .point--llm { animation-name: p-llm; }
+  .point--jev { border: 2.5px solid var(--pink); animation-name: p-jev; }
+  .point .ico { flex: none; width: 76px; height: 76px; border-radius: 20px; background: var(--stage); display: grid; place-items: center; font-size: 38px; }
+  .point--jev .ico { background: var(--pink-bg); }
+  .point b { display: block; font-size: 28px; line-height: 1.2; }
+  .point span { display: block; margin-top: 5px; font-size: 21px; color: #6b7385; line-height: 1.28; }
+
+  /* ---------- Caption (exact 02b position & size) ---------- */
+  .caption { position: absolute; left: 0; right: 0; top: 858px; text-align: center; font-family: var(--hand); font-size: 54px; opacity: 0; animation-name: caption; }
+
+  /* ---------- Timeline (15s loop, stop at 42% = 6.3s) ----------
+     0–4%    scene in
+     5–10%   Left card (LLM): prompt + engine
+     13–21%  Fluent guessed tokens pop ("Port", "Ares!")
+     20–30%  Tone bar shoots to 99% while Truth stays 0% → "Overconfident" badge
+     33–38%  Left takeaway point
+     44–49%  Right card (Jev): State + RLCD engine
+     51–56%  Calibrated bar fills to 0.90
+     55–73%  10 real cases pop in (9 ✓ green, 1 ✗ red) → "9 of 10 right" badge
+     74–79%  Right takeaway point (pink highlight)
+     82–87%  Closing caption
+     94%     final frame (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes c-llm { 0%, 5% { opacity: 0; transform: translateY(20px) } 10%, 100% { opacity: 1; transform: none } }
+
+  @keyframes pulse-llm {
+    0%, 12% { transform: scale(1) }
+    15% { transform: scale(1.04) } 18% { transform: scale(1) }
+    20% { transform: scale(1.04) } 23%, 100% { transform: scale(1) }
+  }
+  @keyframes t1 { 0%, 14% { opacity: 0; transform: translateY(10px) scale(.9) } 17%, 100% { opacity: 1; transform: none } }
+  @keyframes t2 { 0%, 19% { opacity: 0; transform: translateY(10px) scale(.9) } 22%, 100% { opacity: 1; transform: none } }
+  @keyframes bar-tone { 0%, 22% { width: 0 } 28%, 100% { width: 99% } }
+  @keyframes bar-fact { 0%, 24% { width: 0 } 29%, 100% { width: 6% } }
+  @keyframes warn-in { 0%, 28% { opacity: 0; transform: scale(.9) } 32%, 100% { opacity: 1; transform: none } }
+  @keyframes p-llm { 0%, 33% { opacity: 0; transform: translateY(14px) } 38%, 100% { opacity: 1; transform: none } }
+
+  @keyframes c-jev { 0%, 44% { opacity: 0; transform: translateY(20px) } 49%, 100% { opacity: 1; transform: none } }
+  @keyframes pulse-jev {
+    0%, 50% { transform: scale(1) }
+    53% { transform: scale(1.05) } 56%, 100% { transform: scale(1) }
+  }
+  @keyframes bar-cal { 0%, 51% { width: 0 } 56%, 100% { width: 90% } }
+
+  @keyframes d1  { 0%, 55% { opacity: 0; transform: scale(.5) } 57.5%, 100% { opacity: 1; transform: none } }
+  @keyframes d2  { 0%, 56.5% { opacity: 0; transform: scale(.5) } 59%, 100% { opacity: 1; transform: none } }
+  @keyframes d3  { 0%, 58% { opacity: 0; transform: scale(.5) } 60.5%, 100% { opacity: 1; transform: none } }
+  @keyframes d4  { 0%, 59.5% { opacity: 0; transform: scale(.5) } 62%, 100% { opacity: 1; transform: none } }
+  @keyframes d5  { 0%, 61% { opacity: 0; transform: scale(.5) } 63.5%, 100% { opacity: 1; transform: none } }
+  @keyframes d6  { 0%, 62.5% { opacity: 0; transform: scale(.5) } 65%, 100% { opacity: 1; transform: none } }
+  @keyframes d7  { 0%, 64% { opacity: 0; transform: scale(.5) } 66.5%, 100% { opacity: 1; transform: none } }
+  @keyframes d8  { 0%, 65.5% { opacity: 0; transform: scale(.5) } 68%, 100% { opacity: 1; transform: none } }
+  @keyframes d9  { 0%, 67% { opacity: 0; transform: scale(.5) } 69.5%, 100% { opacity: 1; transform: none } }
+  @keyframes d10 { 0%, 68.5% { opacity: 0; transform: scale(.5) } 71%, 100% { opacity: 1; transform: none } }
+  @keyframes ok-in { 0%, 70% { opacity: 0; transform: scale(.9) } 74%, 100% { opacity: 1; transform: none } }
+  @keyframes p-jev { 0%, 74% { opacity: 0; transform: translateY(14px) } 79%, 100% { opacity: 1; transform: none } }
+
+  @keyframes caption { 0%, 82% { opacity: 0; transform: translateY(12px) } 87%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="kicker"><small>LLM vs Jev · 1 of 3</small>How they are trained</div>
+
+    <div class="phases">
+      <span class="on">1 · Training</span>
+      <span>2 · Querying</span>
+      <span>3 · Output</span>
+    </div>
+
+    <div class="card col col--llm">
+      <div class="label">Traditional LLM · Next-token + RLHF</div>
+      <div class="ctx">
+        <span class="prompt">"Capital of Mars?" →</span>
+        <span class="tok t1">Port</span>
+        <span class="tok t2">Ares!</span>
+      </div>
+
+      <div class="engine-row">
+        <div class="eng-box eng--llm">
+          <b>LLM</b>
+          <small>next-token</small>
+          <span class="eng-pill">+ SFT / RLHF</span>
+        </div>
+        <div class="arrow-mid"></div>
+        <div class="stage-box">
+          <div class="label">Reward: plausible text</div>
+          <div class="mrow mrow--tone"><span>Sure tone</span><div class="bar"><i></i></div><em>99%</em></div>
+          <div class="mrow mrow--fact"><span>Real fact</span><div class="bar"><i></i></div><em>0%</em></div>
+          <span class="warn-pill">⚠️ Overconfident guess</span>
+        </div>
+      </div>
+
+      <div class="point point--llm">
+        <div class="ico">🎭</div>
+        <div><b>Trained to sound fluent</b><span>Rewarded for plausible prose — even when inventing</span></div>
+      </div>
+    </div>
+
+    <div class="card col col--jev">
+      <div class="label">Jev · RLCD (Calibrated Decisions)</div>
+      <div class="ctx">
+        <span class="prompt">State: "UGLY!!!"</span>
+        <span class="tok tok--pink">offensive?</span>
+      </div>
+
+      <div class="engine-row">
+        <div class="eng-box eng--jev">
+          <b>Jev</b>
+          <small>System One</small>
+          <span class="eng-pill">RLCD</span>
+        </div>
+        <div class="arrow-mid"></div>
+        <div class="stage-box">
+          <div class="cal-bar-row"><span>Odds</span><div class="bar"><i></i></div><em>0.90</em></div>
+          <div class="dots">
+            <span class="dot-c ok d1">✓</span><span class="dot-c ok d2">✓</span><span class="dot-c ok d3">✓</span><span class="dot-c ok d4">✓</span><span class="dot-c ok d5">✓</span>
+            <span class="dot-c ok d6">✓</span><span class="dot-c ok d7">✓</span><span class="dot-c ok d8">✓</span><span class="dot-c ok d9">✓</span><span class="dot-c ko d10">✗</span>
+          </div>
+          <span class="ok-pill">✓ Says 90% → right 9 out of 10</span>
+        </div>
+      </div>
+
+      <div class="point point--jev">
+        <div class="ico">🎯</div>
+        <div><b>Trained to be calibrated</b><span>False certainty is penalized — odds match reality</span></div>
+      </div>
+    </div>
+
+    <div class="caption">Trained to <span style="color: var(--blue)">sound fluent</span> vs trained to <span class="underline-pink">know how sure it is</span>.</div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

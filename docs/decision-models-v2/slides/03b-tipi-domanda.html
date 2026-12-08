@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03b · What Jev is &amp; what questions it answers</title>
+  <link rel="stylesheet" href="_shared/anim.css">
+  <!--
+    Two-part animation for "03b · Definizione di Jev e i tre tipi di domanda" in the video script
+    (docs/decision-models-v2/01-intro-jev-video-script.md):
+    Beat A (0–24%, pauses at 5.8s): full-screen animated presentation of Jev's official definition.
+    Beat B (25–94%): definition fades out, replaced by the three question types Jev can answer (noul, choice, score).
+    choice (billing) and score (1.04) come from a real call to Jev (October 2026); noul (92%) is illustrative.
+    Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+  -->
+  <style>
+    :root { --loop: 24s; }
+
+    @property --yes {
+      syntax: "<integer>";
+      inherits: false;
+      initial-value: 0;
+    }
+
+    .stage { position: absolute; inset: 0; animation-name: stage; }
+
+    /* ==================== BEAT A: Full-screen Definition ==================== */
+    .beat-a { position: absolute; inset: 0; animation-name: beat-a; }
+
+    .def-hero {
+      position: absolute; left: 160px; top: 215px; width: 1600px; padding: 48px 62px;
+      border: 3px solid var(--pink);
+    }
+    .def-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .def-title { display: flex; align-items: baseline; gap: 18px; }
+    .def-title b { font-family: var(--hand); font-size: 68px; font-weight: 400; line-height: 1; color: var(--pink); }
+    .def-title span { font-size: 25px; font-weight: 600; color: #6b7385; }
+    .sys-badge {
+      padding: 10px 24px; border-radius: 999px; background: var(--pink-bg); border: 2px solid var(--pink);
+      font-family: var(--hand); font-size: 30px; color: var(--pink); opacity: 0; animation-name: sys-pop;
+    }
+
+    .def-body {
+      margin: 0 0 36px; font-size: 35px; line-height: 1.52; color: #344054;
+    }
+    .def-body b { color: var(--ink); font-weight: 700; }
+    .hl-sys {
+      font-style: normal; font-weight: 700; color: var(--ink);
+      background: linear-gradient(90deg, var(--pink-bg) 0 100%) no-repeat left center / 0% 86%;
+      padding: 2px 8px; border-radius: 8px; animation-name: hl-fill-1;
+    }
+    .hl-core {
+      font-style: normal; font-weight: 700; color: var(--ink);
+      background: linear-gradient(90deg, var(--pink-bg) 0 100%) no-repeat left center / 0% 86%;
+      padding: 2px 8px; border-radius: 8px; animation-name: hl-fill-2;
+    }
+    .no-txt { position: relative; color: #6b7385; }
+    .no-txt::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 54%; height: 4px;
+      border-radius: 2px; background: var(--red); transform: scaleX(0); transform-origin: left;
+      animation-name: strike-def;
+    }
+
+    .pillars { display: flex; flex-wrap: wrap; gap: 16px; }
+    .pillars .chip { font-size: 23px; padding: 11px 22px; opacity: 0; }
+    .p-fast { border-color: var(--pink); background: var(--pink-bg); animation-name: pf1; }
+    .p-struct { border-color: var(--pink); background: var(--pink-bg); animation-name: pf2; }
+    .p-cal { border-color: var(--pink); background: var(--pink-bg); animation-name: pf3; }
+    .p-soft { border-color: var(--green); background: var(--green-bg); animation-name: pf4; }
+
+    /* ==================== BEAT B: Three Question Types ==================== */
+    .beat-b { position: absolute; inset: 0; opacity: 0; pointer-events: none; animation-name: beat-b; }
+
+    .type {
+      position: absolute; top: 230px; width: 540px; height: 600px; padding: 34px 36px;
+      display: flex; flex-direction: column; opacity: 0;
+    }
+    .t-noul { left: 105px; animation-name: in-noul; }
+    .t-choice { left: 690px; animation-name: in-choice; }
+    .t-score { left: 1275px; animation-name: in-score; }
+
+    .name { font-family: var(--mono); font-size: 54px; font-weight: 500; color: var(--pink); line-height: 1; }
+    .what { margin-top: 14px; font-family: var(--hand); font-size: 36px; line-height: 1.15; height: 84px; }
+    .what b { font-weight: inherit; background: linear-gradient(transparent 62%, var(--pink-soft) 62%); padding: 0 4px; }
+
+    .screen { position: relative; height: 210px; margin-top: 18px; padding: 24px 26px; }
+    .label { font-size: 18px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; opacity: .45; }
+
+    .returns { margin-top: auto; opacity: 0; }
+    .returns .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .returns .chip { font-family: var(--mono); font-weight: 500; font-size: 19px; padding: 8px 13px; }
+    .returns .chip--pink { background: var(--pink-bg); }
+
+    .t-noul .returns { animation-name: ret-noul; }
+    .t-choice .returns { animation-name: ret-choice; }
+    .t-score .returns { animation-name: ret-score; }
+
+    /* noul */
+    .statement { font-family: var(--mono); font-size: 21px; line-height: 1.35; }
+    .yes { display: flex; align-items: center; gap: 16px; margin-top: 28px; }
+    .yes .k { font-size: 22px; font-weight: 600; width: 74px; }
+    .yes .bar { flex: 1; }
+    .yes .bar > i { width: 0; animation-name: yes-bar; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+    .yes .pct {
+      width: 80px; text-align: right; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums;
+      counter-reset: y var(--yes); animation-name: yes-pct; animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+    }
+    .yes .pct::after { content: counter(y) "%"; }
+
+    /* choice */
+    .opts { position: absolute; inset: 64px 26px 24px; }
+    .opts .chip { position: absolute; font-size: 24px; }
+    .o1 { left: 10px; top: 14px; transform: rotate(-4deg); animation-name: pick; }
+    .o2 { left: 230px; top: 0; transform: rotate(3deg); }
+    .o3 { left: 150px; top: 78px; transform: rotate(-2deg); }
+
+    /* score */
+    .ruler { position: relative; height: 40px; margin: 40px 20px 0; }
+    .ruler::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 6px;
+      border-radius: 3px; background: #dde4f0;
+    }
+    .ruler::after {
+      content: ""; position: absolute; right: -16px; top: 3px;
+      border: 9px solid transparent; border-left: 14px solid #a3adbf;
+    }
+    .tick { position: absolute; top: 0; width: 3px; height: 24px; background: #a3adbf; transform: translateX(-50%); }
+    .tick span { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 600; white-space: nowrap; opacity: .6; }
+    .tick:first-child span { left: 0; transform: none; }
+    .tick:nth-child(3) span { left: auto; right: 0; transform: none; }
+
+    .marker {
+      position: absolute; top: -3px; left: 0; width: 30px; height: 30px; margin-left: -15px;
+      border-radius: 50%; background: var(--pink); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--pink);
+      opacity: 0; animation-name: marker; animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+    }
+    .score-val { position: absolute; left: 26px; bottom: 22px; font-family: var(--mono); font-size: 24px; opacity: 0; animation-name: score-val; }
+    .score-val b { color: var(--pink); font-weight: 500; }
+
+    .caption {
+      position: absolute; left: 0; right: 0; top: 885px; text-align: center;
+      font-family: var(--hand); font-size: 52px; opacity: 0; animation-name: caption;
+    }
+
+    /* ---------- Timeline (24s loop) ----------
+       0–4%    Beat A fades in (full-screen definition)
+       5–9%    "System One" badge pops + highlights
+       9–14%   "fast, structured, and calibrated decisions" highlights
+       14–18%  "generating natural-language text" struck through
+       16–22%  four pillar chips pop in
+       24%     STOP 1 (5.8s): speaker presents the definition
+       25–28%  Beat A fades out
+       28–31%  Beat B fades in ("What questions can it answer?") + noul card (29–33%)
+       34–42%  "yes" bar fills to 92% · 42–46% returns
+       48%     STOP 2 (11.5s): before choice
+       49–53%  choice card · 55–59% "billing" picked · 60–64% returns
+       66%     STOP 3 (15.8s): before score
+       67–71%  score card · 72–79% marker lands on 1.04 · 80–84% returns
+       85–89%  caption · 94% final frame · 96–100% fade out */
+    @keyframes stage { 0% { opacity: 0 } 3%, 96% { opacity: 1 } 100% { opacity: 0 } }
+
+    @keyframes beat-a {
+      0%, 24% { opacity: 1; transform: none }
+      28%, 100% { opacity: 0; transform: translateY(-22px); pointer-events: none }
+    }
+    @keyframes sys-pop { 0%, 5% { opacity: 0; transform: scale(.88) } 8%, 100% { opacity: 1; transform: none } }
+    @keyframes hl-fill-1 { 0%, 6% { background-size: 0% 86% } 10%, 100% { background-size: 100% 86% } }
+    @keyframes hl-fill-2 { 0%, 10% { background-size: 0% 86% } 15%, 100% { background-size: 100% 86% } }
+    @keyframes strike-def { 0%, 14% { transform: scaleX(0) } 18%, 100% { transform: scaleX(1) } }
+    @keyframes pf1 { 0%, 15% { opacity: 0; transform: translateY(12px) } 18%, 100% { opacity: 1; transform: none } }
+    @keyframes pf2 { 0%, 16.5% { opacity: 0; transform: translateY(12px) } 19.5%, 100% { opacity: 1; transform: none } }
+    @keyframes pf3 { 0%, 18% { opacity: 0; transform: translateY(12px) } 21%, 100% { opacity: 1; transform: none } }
+    @keyframes pf4 { 0%, 19.5% { opacity: 0; transform: translateY(12px) } 22.5%, 100% { opacity: 1; transform: none } }
+
+    @keyframes beat-b { 0%, 27% { opacity: 0 } 31%, 100% { opacity: 1 } }
+    @keyframes in-noul { 0%, 29% { opacity: 0; transform: translateY(24px) } 33%, 100% { opacity: 1; transform: none } }
+    @keyframes yes-bar { 0%, 34% { width: 0 } 42%, 100% { width: 92% } }
+    @keyframes yes-pct { 0%, 34% { --yes: 0 } 42%, 100% { --yes: 92 } }
+    @keyframes ret-noul { 0%, 42% { opacity: 0; transform: translateY(12px) } 46%, 100% { opacity: 1; transform: none } }
+
+    @keyframes in-choice { 0%, 49% { opacity: 0; transform: translateY(24px) } 53%, 100% { opacity: 1; transform: none } }
+    @keyframes pick {
+      0%, 55% { background: #fff; border-color: #d5dbe6; transform: rotate(-4deg) scale(1) }
+      57% { background: var(--pink-bg); border-color: var(--pink); transform: rotate(0) scale(1.12) }
+      59%, 100% { background: var(--pink-bg); border-color: var(--pink); transform: rotate(0) scale(1) }
+    }
+    @keyframes ret-choice { 0%, 60% { opacity: 0; transform: translateY(12px) } 64%, 100% { opacity: 1; transform: none } }
+
+    @keyframes in-score { 0%, 67% { opacity: 0; transform: translateY(24px) } 71%, 100% { opacity: 1; transform: none } }
+    @keyframes marker { 0%, 71% { left: 0%; opacity: 0 } 72% { left: 0%; opacity: 1 } 79%, 100% { left: 52%; opacity: 1 } }
+    @keyframes score-val { 0%, 77% { opacity: 0 } 80%, 100% { opacity: 1 } }
+    @keyframes ret-score { 0%, 80% { opacity: 0; transform: translateY(12px) } 84%, 100% { opacity: 1; transform: none } }
+
+    @keyframes caption { 0%, 85% { opacity: 0; transform: translateY(12px) } 89%, 100% { opacity: 1; transform: none } }
+  </style>
+</head>
+<body>
+  <div class="frame" data-stops="0.24,0.48,0.66">
+    <div class="stage">
+
+      <!-- BEAT A: Large animated definition -->
+      <div class="beat-a">
+        <div class="kicker"><small>Intro to Jev</small>What is Jev?</div>
+
+        <section class="card def-hero">
+          <div class="def-head">
+            <div class="def-title">
+              <b>Jev</b>
+              <span>by TypeSafe AI</span>
+            </div>
+            <span class="sys-badge">⚡ System One model</span>
+          </div>
+
+          <p class="def-body">
+            <b>Jev</b> is a proprietary artificial intelligence decision model developed by <b>TypeSafe AI</b>, officially defined as the first public <em class="hl-sys">System One</em> model — a class of AI built to make <em class="hl-core">fast, structured, and calibrated decisions</em> directly consumable by software rather than <span class="no-txt">generating natural-language text</span>.
+          </p>
+
+          <div class="pillars">
+            <span class="chip p-fast">⚡ Fast</span>
+            <span class="chip p-struct">🧱 Structured</span>
+            <span class="chip p-cal">🎯 Calibrated</span>
+            <span class="chip p-soft">💻 Directly consumable by software</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- BEAT B: Question types it can answer -->
+      <div class="beat-b">
+        <div class="kicker"><small>Jev · Primitives</small>What questions can it answer?</div>
+
+        <div class="card type t-noul">
+          <div class="name">noul</div>
+          <div class="what"><b>Yes or no</b> on a statement</div>
+          <div class="screen">
+            <div class="statement">"Is this email spam?"</div>
+            <div class="yes"><span class="k">yes</span>
+              <div class="bar"><i></i></div><span class="pct"></span>
+            </div>
+          </div>
+          <div class="returns">
+            <div class="label">Jev returns</div>
+            <div class="chips"><span class="chip chip--pink">noul</span><span class="chip">probability of "yes" · 0–1</span></div>
+          </div>
+        </div>
+
+        <div class="card type t-choice">
+          <div class="name">choice</div>
+          <div class="what">One option from an <b>unordered</b> list</div>
+          <div class="screen">
+            <div class="label">Which team?</div>
+            <div class="opts">
+              <span class="chip o1">billing</span>
+              <span class="chip o2">technical</span>
+              <span class="chip o3">sales</span>
+            </div>
+          </div>
+          <div class="returns">
+            <div class="label">Jev returns</div>
+            <div class="chips"><span class="chip chip--pink">choice</span><span class="chip">probabilities</span><span class="chip">confidence</span></div>
+          </div>
+        </div>
+
+        <div class="card type t-score">
+          <div class="name">score</div>
+          <div class="what">A position on an <b>ordered</b> scale</div>
+          <div class="screen">
+            <div class="label">How frustrated?</div>
+            <div class="ruler">
+              <span class="tick" style="left: 0%"><span>0 Calm</span></span>
+              <span class="tick" style="left: 50%"><span>1 Polite</span></span>
+              <span class="tick" style="left: 100%"><span>2 Angry</span></span>
+              <span class="marker"></span>
+            </div>
+            <div class="score-val">score: <b>1.04</b></div>
+          </div>
+          <div class="returns">
+            <div class="label">Jev returns</div>
+            <div class="chips"><span class="chip chip--pink">score</span><span class="chip">probabilities</span><span class="chip">confidence</span></div>
+          </div>
+        </div>
+
+        <div class="caption">All multiple choice: <span class="underline-pink">you write the options</span>.</div>
+      </div>
+
+    </div>
+  </div>
+  <script src="_shared/anim.js"></script>
+</body>
+</html>

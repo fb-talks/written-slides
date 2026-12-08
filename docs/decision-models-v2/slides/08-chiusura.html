@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Who knows the difference between Jev and Gemini?</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Opening audience question + comparison + sticker reveals (docs/decision-models-v2/01-intro-jev-video-script.md):
+  Step 1 (pauses at 16% / 2.9s): asks the room "Who knows the difference between Jev and Gemini?" (no LLM/DM spoiler).
+  Step 2 (pauses at 62% / 11.2s): shrinks question to top; Jev (left) takes a multiple-choice test, Gemini (right) writes an essay.
+  Step 3 (pauses at 73% / 13.1s): reveals closing line — ultimate goal is classification.
+  Step 4 (pauses at 84% / 15.1s): slaps role stickers onto the two panels ("Discriminative Decision Model · task: Text Classification"
+    and "LLM · task: Text Classification").
+  Step 5 (stops at 94% / 16.9s): slaps Kahneman stickers ("System 1" and "System 2").
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+  The probabilities are a real Jev answer for "UGLY!!!" (October 2026).
+-->
+<style>
+  :root { --loop: 18s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  /* ---------- Step 1 (audience poll) → Step 2 (shrunk top title) ---------- */
+  .poll-pill {
+    position: absolute; left: 50%; top: 265px; transform: translateX(-50%);
+    padding: 10px 26px; border-radius: 999px; background: var(--pink-bg); border: 2.5px solid var(--pink);
+    font-size: 24px; font-weight: 700; color: var(--pink); letter-spacing: .4px;
+    opacity: 0; animation-name: poll-pill;
+  }
+  .hero-q {
+    position: absolute; left: 0; right: 0; top: 42px; margin: 0; text-align: center;
+    font-family: var(--hand); font-size: 44px; font-weight: 400; line-height: 1.18;
+    transform-origin: center top; transform: translateY(310px) scale(1.92);
+    opacity: 0; animation-name: hero-in, hero-shrink;
+  }
+  .hero-q span { display: block; }
+  .hero-q em { font-style: normal; position: relative; }
+  .hero-q .u-dm { color: var(--pink); }
+  .hero-q .u-llm { color: var(--blue); }
+  .hero-q .u-dm::after, .hero-q .u-llm::after {
+    content: ""; position: absolute; left: 0; bottom: -4px; height: 5px; width: 0; border-radius: 3px;
+  }
+  .hero-q .u-dm::after { background: var(--pink); animation-name: u1; }
+  .hero-q .u-llm::after { background: var(--blue); animation-name: u2; }
+
+  /* ---------- Step 2: The two sheets (Jev left, Gemini right) ---------- */
+  .sheet {
+    position: absolute; top: 188px; height: 622px; padding: 30px 40px;
+    display: flex; flex-direction: column; opacity: 0; animation-name: sheets;
+  }
+  .sheet--jev { left: 110px; width: 830px; border: 3px solid var(--pink); }
+  .sheet--llm { left: 990px; width: 830px; border: 3px solid var(--blue); }
+  .head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; white-space: nowrap; z-index: 4; }
+  .tag { font-family: var(--hand); font-size: 50px; line-height: 1; }
+  .tag::after { content: ""; display: block; height: 7px; margin-top: 4px; border-radius: 4px; width: 70%; }
+  .sheet--jev .tag::after { background: var(--pink); }
+  .sheet--llm .tag::after { background: var(--blue); }
+  .model { font-family: var(--mono); font-size: 21px; color: #6b7385; }
+  .verb { margin-left: auto; font-size: 23px; opacity: .55; }
+
+  .sheet-body { flex: 1; display: flex; flex-direction: column; animation-name: dim-under; }
+
+  /* Jev (left): multiple-choice sheet */
+  .question { font-family: var(--hand); font-size: 38px; margin-bottom: 18px; }
+  .opt { position: relative; display: flex; align-items: center; gap: 20px; height: 84px; padding: 0 16px; opacity: 0; }
+  .o-a { animation-name: o1; }
+  .o-b { animation-name: o2; }
+  .o-c { animation-name: o3; }
+  .o-d { animation-name: o4; }
+  .letter { width: 50px; height: 50px; flex: none; border-radius: 50%; border: 2.5px solid var(--ink); display: grid; place-items: center; font-weight: 700; font-size: 24px; background: #fff; }
+  .opt-label { width: 270px; font-size: 27px; font-weight: 600; }
+  .opt .bar { flex: 1; }
+  .opt .bar > i { width: 0; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  .o-a .bar > i { --to: 0%; animation-name: fill; }
+  .o-b .bar > i { --to: 4%; animation-name: fill; }
+  .o-c .bar > i { --to: 10%; animation-name: fill; }
+  .o-d .bar > i { --to: 86%; animation-name: fill; }
+  .opt-pct { width: 74px; text-align: right; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; animation-name: pct; }
+
+  .opt--d .letter { animation-name: letter-d; }
+  .circle { position: absolute; left: -6px; top: -4px; width: calc(100% + 12px); height: 92px; overflow: visible; pointer-events: none; }
+  .circle path { fill: none; stroke: var(--pink); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: draw-circle; }
+  .check { position: absolute; left: -62px; top: 12px; width: 58px; height: 58px; overflow: visible; }
+  .check path { fill: none; stroke: var(--pink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: draw-check; }
+  .sure { align-self: flex-end; margin-top: 14px; font-size: 26px; background: var(--pink-bg); border-color: var(--pink); opacity: 0; transform: scale(.85); animation-name: sure; }
+
+  /* Gemini (right): lined paper, an essay written line by line */
+  .paper {
+    flex: 1; border-radius: 16px; padding: 20px 30px; overflow: hidden;
+    background-color: #fffdf6;
+    background-image: linear-gradient(to bottom, transparent 47px, #e6e9f2 47px, #e6e9f2 48px, transparent 48px);
+    background-size: 100% 48px; background-position: 0 12px;
+  }
+  .paper span { display: block; height: 48px; line-height: 48px; font-family: var(--hand); font-size: 30px; white-space: nowrap; clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+  .paper span:nth-child(1) { animation-name: l1; }
+  .paper span:nth-child(2) { animation-name: l2; }
+  .paper span:nth-child(3) { animation-name: l3; }
+  .paper span:nth-child(4) { animation-name: l4; }
+  .paper span:nth-child(5) { animation-name: l5; }
+  .paper span:nth-child(6) { animation-name: l6; }
+  .paper span:nth-child(7) { animation-name: l7; }
+  .paper span:nth-child(8) { animation-name: l8; }
+  .paper span:nth-child(9) { animation-name: l9; }
+
+  /* ---------- Step 4 & Step 5: Die-cut Stickers ---------- */
+  .sticker {
+    position: absolute; left: 50%; z-index: 6; text-align: center; white-space: nowrap;
+    outline: 7px solid #fff; opacity: 0; pointer-events: none;
+  }
+  .sticker--role {
+    top: 215px; padding: 18px 34px; border-radius: 22px;
+    box-shadow: 0 22px 38px -14px rgba(0,0,0,.42);
+  }
+  .sticker--role b { display: block; font-family: var(--hand); font-size: 40px; font-weight: 400; line-height: 1.1; color: var(--ink); }
+  .sticker--role small {
+    display: inline-block; margin-top: 8px; padding: 4px 14px; border-radius: 999px;
+    background: #fff; font-family: var(--mono); font-size: 19px; font-weight: 700;
+  }
+  .stk-dm {
+    background: var(--pink-bg); border: 3.5px solid var(--pink); --rot: -3deg;
+    animation-name: stk-dm;
+  }
+  .stk-dm small { color: var(--pink); border: 1.5px solid var(--pink); }
+
+  .stk-llm {
+    background: var(--blue-bg); border: 3.5px solid var(--blue); --rot: 2.5deg;
+    animation-name: stk-llm;
+  }
+  .stk-llm small { color: #0a5ca8; border: 1.5px solid var(--blue); }
+
+  .sticker--sys {
+    top: 398px; padding: 14px 36px; border-radius: 999px;
+    font-family: var(--hand); font-size: 44px; line-height: 1; color: #fff;
+  }
+  .sticker--sys span { font-family: var(--sans); font-size: 21px; font-weight: 600; opacity: .92; margin-left: 10px; }
+  .stk-sys1 {
+    background: var(--pink); border: 3px solid var(--pink); --rot: 2deg;
+    box-shadow: 0 20px 36px -12px rgba(255,0,191,.55);
+    animation-name: stk-sys1;
+  }
+  .stk-sys2 {
+    background: var(--blue); border: 3px solid var(--blue); --rot: -2.5deg;
+    box-shadow: 0 20px 36px -12px rgba(13,153,255,.55);
+    animation-name: stk-sys2;
+  }
+
+  /* ---------- Step 3: Closing line under the two sheets ---------- */
+  .closing {
+    position: absolute; left: 110px; right: 110px; top: 842px; text-align: center;
+    font-family: var(--hand); font-size: 50px; line-height: 1.24; opacity: 0; animation-name: title;
+  }
+  .closing .dim { opacity: .6; display: block; font-size: 44px; }
+  .closing .goal { position: relative; color: var(--pink); }
+  .closing .goal::after { content: ""; position: absolute; left: 0; bottom: -10px; height: 9px; width: 0; border-radius: 5px; background: var(--pink); animation-name: underline; }
+
+  /* ---------- Timeline (18s loop) ----------
+     0–4%    scene in
+     4–15%   audience poll pill + big centered question "Who knows the difference between Jev and Gemini?"
+     16%     STOP 1 (2.9s): ask the room
+     17–24%  poll pill fades out; question shrinks into top title; both sheets (Jev, Gemini) appear
+     25–51%  Jev (left): four options appear, bets fill (0/4/10/86%), D circled & ticked, "86% sure"
+     24–61%  Gemini (right): writes its 9-line essay
+     62%     STOP 2 (11.2s): both panels complete
+     63–71%  closing line: ultimate goal is classification
+     73%     STOP 3 (13.1s): before stickers
+     74–82%  underlying content softens; Role stickers slap on ("Discriminative Decision Model" & "LLM · task: Text Classification")
+     84%     STOP 4 (15.1s): before System 1 / System 2 stickers
+     85–92%  "System 1" and "System 2" stickers slap on
+     94%     final frame                                       96–100% fade out, loop */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes poll-pill {
+    0%, 4% { opacity: 0; transform: translate(-50%, 12px) }
+    8%, 16% { opacity: 1; transform: translate(-50%, 0) }
+    20%, 100% { opacity: 0; transform: translate(-50%, -12px) }
+  }
+  @keyframes hero-in { 0%, 4% { opacity: 0 } 9%, 100% { opacity: 1 } }
+  @keyframes hero-shrink {
+    0%, 16% { transform: translateY(310px) scale(1.92) }
+    23%, 100% { transform: translateY(0) scale(1) }
+  }
+  @keyframes u1 { 0%, 9% { width: 0 } 12.5%, 100% { width: 100% } }
+  @keyframes u2 { 0%, 12% { width: 0 } 15.5%, 100% { width: 100% } }
+
+  @keyframes sheets { 0%, 21% { opacity: 0; transform: translateY(20px) } 25%, 100% { opacity: 1; transform: none } }
+  @keyframes dim-under { 0%, 74% { opacity: 1; filter: none } 78%, 100% { opacity: .28; filter: blur(1.2px) } }
+
+  @keyframes o1 { 0%, 25% { opacity: 0; transform: translateX(-20px) } 27.5%, 100% { opacity: 1; transform: translateX(0) } }
+  @keyframes o2 { 0%, 27% { opacity: 0; transform: translateX(-20px) } 29.5%, 100% { opacity: 1; transform: translateX(0) } }
+  @keyframes o3 { 0%, 29% { opacity: 0; transform: translateX(-20px) } 31.5%, 100% { opacity: 1; transform: translateX(0) } }
+  @keyframes o4 { 0%, 31% { opacity: 0; transform: translateX(-20px) } 33.5%, 100% { opacity: 1; transform: translateX(0) } }
+  @keyframes fill { 0%, 35% { width: 0 } 42%, 100% { width: var(--to) } }
+  @keyframes pct { 0%, 38% { opacity: 0 } 42%, 100% { opacity: 1 } }
+  @keyframes letter-d { 0%, 45% { background: #fff; color: var(--ink) } 47%, 100% { background: var(--pink); color: #fff } }
+  @keyframes draw-circle { 0%, 43% { stroke-dashoffset: 1 } 46.5%, 100% { stroke-dashoffset: 0 } }
+  @keyframes draw-check { 0%, 45.5% { stroke-dashoffset: 1 } 48.5%, 100% { stroke-dashoffset: 0 } }
+  @keyframes sure { 0%, 48.5% { opacity: 0; transform: scale(.85) } 50.5% { opacity: 1; transform: scale(1.06) } 52%, 100% { opacity: 1; transform: scale(1) } }
+
+  @keyframes l1 { 0%, 24% { clip-path: inset(0 100% 0 0) } 28%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l2 { 0%, 28% { clip-path: inset(0 100% 0 0) } 32%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l3 { 0%, 32% { clip-path: inset(0 100% 0 0) } 36%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l4 { 0%, 36% { clip-path: inset(0 100% 0 0) } 40%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l5 { 0%, 40% { clip-path: inset(0 100% 0 0) } 44%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l6 { 0%, 44% { clip-path: inset(0 100% 0 0) } 48%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l7 { 0%, 48% { clip-path: inset(0 100% 0 0) } 52%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l8 { 0%, 52% { clip-path: inset(0 100% 0 0) } 56%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l9 { 0%, 56% { clip-path: inset(0 100% 0 0) } 61%, 100% { clip-path: inset(0 0 0 0) } }
+
+  @keyframes title { 0%, 63% { opacity: 0; transform: translateY(12px) } 67%, 100% { opacity: 1; transform: none } }
+  @keyframes underline { 0%, 67% { width: 0 } 71%, 100% { width: 100% } }
+
+  @keyframes stk-dm {
+    0%, 75% { opacity: 0; transform: translate(-50%, -22px) scale(1.4) rotate(var(--rot)) }
+    77.5% { opacity: 1; transform: translate(-50%, 0) scale(.95) rotate(var(--rot)) }
+    79%, 100% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(var(--rot)) }
+  }
+  @keyframes stk-llm {
+    0%, 78% { opacity: 0; transform: translate(-50%, -22px) scale(1.4) rotate(var(--rot)) }
+    80.5% { opacity: 1; transform: translate(-50%, 0) scale(.95) rotate(var(--rot)) }
+    82%, 100% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(var(--rot)) }
+  }
+  @keyframes stk-sys1 {
+    0%, 85% { opacity: 0; transform: translate(-50%, -18px) scale(1.4) rotate(var(--rot)) }
+    87.5% { opacity: 1; transform: translate(-50%, 0) scale(.94) rotate(var(--rot)) }
+    89%, 100% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(var(--rot)) }
+  }
+  @keyframes stk-sys2 {
+    0%, 88% { opacity: 0; transform: translate(-50%, -18px) scale(1.4) rotate(var(--rot)) }
+    90.5% { opacity: 1; transform: translate(-50%, 0) scale(.94) rotate(var(--rot)) }
+    92%, 100% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(var(--rot)) }
+  }
+</style>
+</head>
+<body>
+<div class="frame" data-stops="0.16,0.62,0.73,0.84">
+  <div class="stage">
+    <div class="poll-pill">✋ Quick question for the room</div>
+    <h1 class="hero-q">
+      <span>Who knows the difference between</span>
+      <span><em class="u-dm">Jev</em> and <em class="u-llm">Gemini</em>?</span>
+    </h1>
+
+    <section class="card sheet sheet--jev">
+      <div class="head"><span class="tag">Jev</span><span class="verb">takes a multiple-choice test.</span></div>
+      <div class="sheet-body">
+        <div class="question">"UGLY!!!" · what's the tone?</div>
+        <div class="opt o-a"><span class="letter">A</span><span class="opt-label">Polite</span><div class="bar"><i></i></div><span class="opt-pct">0%</span></div>
+        <div class="opt o-b"><span class="letter">B</span><span class="opt-label">Critical</span><div class="bar"><i></i></div><span class="opt-pct">4%</span></div>
+        <div class="opt o-c"><span class="letter">C</span><span class="opt-label">Combative</span><div class="bar"><i></i></div><span class="opt-pct">10%</span></div>
+        <div class="opt o-d opt--d">
+          <svg class="check" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" d="M8 32 L24 48 L54 10"/></svg>
+          <span class="letter">D</span><span class="opt-label">Insults</span><div class="bar"><i></i></div><span class="opt-pct">86%</span>
+          <svg class="circle" viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M60 8 C 300 -4, 640 0, 790 20 C 806 50, 790 92, 600 96 C 400 100, 120 100, 20 88 C -6 70, 0 22, 70 6"/></svg>
+        </div>
+        <span class="chip sure">✓ answer D, 86% sure</span>
+      </div>
+
+      <div class="sticker sticker--role stk-dm">
+        <b>Discriminative Decision Model</b>
+        <small>task: Text Classification</small>
+      </div>
+      <div class="sticker sticker--sys stk-sys1">⚡ System 1 <span>fast · intuitive</span></div>
+    </section>
+
+    <section class="card sheet sheet--llm">
+      <div class="head"><span class="tag">Gemini</span><span class="model">(gemini-flash-3.5)</span><span class="verb">writes an essay…</span></div>
+      <div class="sheet-body">
+        <div class="paper">
+          <span>The comment "UGLY!!!" has many</span>
+          <span>nuances. On the one hand it could be a</span>
+          <span>genuine insult, on the other a joke</span>
+          <span>between friends. To assess it properly,</span>
+          <span>we need to consider the context, the</span>
+          <span>tone, the relationship between people</span>
+          <span>and, last but not least, the intent of</span>
+          <span>the writer. In conclusion, we can say</span>
+          <span>it largely depends on the situation…</span>
+        </div>
+      </div>
+
+      <div class="sticker sticker--role stk-llm">
+        <b>LLM</b>
+        <small>task: Text Classification</small>
+      </div>
+      <div class="sticker sticker--sys stk-sys2">🧠 System 2 <span>slow · deliberative</span></div>
+    </section>
+
+    <div class="closing">
+      <span class="dim">What we just saw is a system</span>
+      whose ultimate goal is <span class="goal">classification</span>.
+    </div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

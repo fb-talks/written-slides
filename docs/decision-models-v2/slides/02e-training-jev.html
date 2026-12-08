@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02e · LLM vs Jev — 3. What comes back to code</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Animation for "LLM vs Jev · 3. Maniera di Rendere l'Output" in docs/decision-models-v2/01-intro-jev-video-script.md:
+  matches 02b-come-funziona-llm.html visual language — character tokens, engine boxes, probability bars, and clean points.
+  Left: Traditional LLM emits character strings (even in JSON mode) → code must parse/validate/retry, no native confidence.
+  Right: Jev returns native typed values + calibrated probability distribution → 0% schema error, consumed directly by code.
+  Probabilities shown are illustrative.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 15s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+  .label { font-size: 19px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6b7385; }
+
+  .phases { position: absolute; right: 110px; top: 72px; display: flex; gap: 10px; }
+  .phases span {
+    padding: 8px 18px; border-radius: 999px; font-family: var(--mono); font-size: 18px; font-weight: 600;
+    background: #fff; border: 1.5px solid #d5dbe6; color: #8a93a6;
+  }
+  .phases .on { background: var(--pink-bg); border-color: var(--pink); color: var(--pink); }
+
+  /* ---------- Two unified 02b-style cards ---------- */
+  .col {
+    position: absolute; top: 210px; width: 830px; height: 600px; padding: 28px 34px;
+    display: flex; flex-direction: column; opacity: 0;
+  }
+  .col--llm { left: 110px; animation-name: c-llm; }
+  .col--jev { left: 980px; animation-name: c-jev; }
+
+  .ctx {
+    margin-top: 10px; padding: 14px 20px; border-radius: 16px; background: var(--stage);
+    border: 1.5px solid #d5dbe6; display: flex; align-items: center; gap: 8px; height: 74px;
+  }
+  .tok {
+    display: inline-block; padding: 5px 12px; border-radius: 10px; background: var(--blue-bg);
+    border: 2px solid var(--blue); font-family: var(--mono); font-size: 20px; color: #0a5ca8; opacity: 0;
+  }
+  .c1 { animation-name: c1; } .c2 { animation-name: c2; } .c3 { animation-name: c3; }
+
+  .typed-out {
+    padding: 7px 16px; border-radius: 12px; background: var(--pink-bg); border: 2px solid var(--pink);
+    font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--ink); opacity: 0; animation-name: typed-in;
+  }
+  .typed-out b { color: var(--pink); }
+
+  /* ---------- Engine row ---------- */
+  .engine-row { margin-top: 22px; display: flex; align-items: center; gap: 20px; }
+
+  .eng-box {
+    width: 210px; height: 226px; border-radius: 22px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; text-align: center; flex: none;
+  }
+  .eng-box b { font-family: var(--hand); font-size: 52px; line-height: 1; color: var(--ink); }
+  .eng-box small { font-size: 19px; font-weight: 600; }
+  .eng-pill {
+    margin-top: 4px; padding: 5px 14px; border-radius: 999px; background: #fff;
+    font-family: var(--mono); font-size: 18px; font-weight: 600;
+  }
+  .eng--llm { border: 3px solid var(--blue); background: var(--blue-bg); animation-name: pulse-llm; }
+  .eng--llm small, .eng--llm .eng-pill { color: #0a5ca8; }
+  .eng--llm .eng-pill { border: 1.5px solid var(--blue); }
+
+  .eng--jev { border: 3px solid var(--pink); background: var(--pink-bg); animation-name: pulse-jev; }
+  .eng--jev small, .eng--jev .eng-pill { color: var(--pink); }
+  .eng--jev .eng-pill { border: 1.5px solid var(--pink); }
+
+  .arrow-mid { width: 36px; height: 4px; background: var(--ink); position: relative; flex: none; border-radius: 2px; }
+  .arrow-mid::after { content: ""; position: absolute; right: -4px; top: -8px; border: 10px solid transparent; border-left: 14px solid var(--ink); border-right: 0; }
+
+  .stage-box {
+    flex: 1; height: 226px; padding: 18px 22px; border-radius: 18px; background: var(--stage);
+    border: 1.5px solid #d5dbe6; display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  /* Left: JSON.parse gate + risk badges */
+  .gate {
+    padding: 9px 14px; border-radius: 11px; background: #fff; border: 1.5px solid #d5dbe6;
+    font-family: var(--mono); font-size: 19px; color: var(--ink);
+  }
+  .flag {
+    padding: 7px 14px; border-radius: 999px; font-size: 18px; font-weight: 700;
+    align-self: flex-start; opacity: 0;
+  }
+  .flag--err { background: var(--red-bg); border: 1.5px solid var(--red); color: #b42318; animation-name: f1; }
+  .flag--conf { background: var(--amber-bg); border: 1.5px solid var(--amber); color: #b54708; animation-name: f2; }
+
+  /* Right: 02b-style probability bars + direct code consumption */
+  .vrow { display: grid; grid-template-columns: 92px 1fr 56px; align-items: center; gap: 12px; font-family: var(--mono); font-size: 20px; }
+  .vrow .bar { height: 17px; }
+  .vrow .bar > i { background: var(--muted); width: 0; }
+  .vrow.win { font-weight: 700; color: var(--pink); }
+  .vrow.win .bar > i { background: var(--pink); animation-name: jb1; }
+  .vrow.v2 .bar > i { animation-name: jb2; }
+  .vrow em { font-style: normal; text-align: right; font-size: 19px; }
+
+  .code-ok {
+    padding: 8px 14px; border-radius: 10px; background: var(--green-bg); border: 1.5px solid var(--green);
+    font-family: var(--mono); font-size: 17px; font-weight: 700; color: #067647; opacity: 0; animation-name: code-in;
+  }
+
+  /* ---------- Bottom consequence card ---------- */
+  .point {
+    margin-top: auto; height: 132px; padding: 20px 24px; border-radius: 20px; background: #fff;
+    border: 1.5px solid #d5dbe6; display: flex; align-items: center; gap: 22px; opacity: 0;
+  }
+  .point--llm { animation-name: p-llm; }
+  .point--jev { border: 2.5px solid var(--pink); animation-name: p-jev; }
+  .point .ico { flex: none; width: 76px; height: 76px; border-radius: 20px; background: var(--stage); display: grid; place-items: center; font-size: 38px; }
+  .point--jev .ico { background: var(--pink-bg); }
+  .point b { display: block; font-size: 28px; line-height: 1.2; }
+  .point span { display: block; margin-top: 5px; font-size: 21px; color: #6b7385; line-height: 1.28; }
+
+  .caption { position: absolute; left: 0; right: 0; top: 858px; text-align: center; font-family: var(--hand); font-size: 54px; opacity: 0; animation-name: caption; }
+
+  /* ---------- Timeline (15s loop, stop at 42% = 6.3s) ----------
+     0–4%    scene in
+     5–10%   Left card (LLM): string stream + engine
+     12–23%  Character chunks pop ('{"team":', '"paym…', '}')
+     24–32%  Parse error & missing confidence flags pop
+     34–39%  Left takeaway point
+     44–49%  Right card (Jev): fixed schema engine
+     51–56%  Typed object + calibrated probability bars fill
+     58–63%  Direct code consumption pill (`if (ans.confidence > 0.85)`)
+     66–72%  Right takeaway point (pink highlight)
+     79–85%  Closing caption
+     94%     final frame (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes c-llm { 0%, 5% { opacity: 0; transform: translateY(20px) } 10%, 100% { opacity: 1; transform: none } }
+
+  @keyframes pulse-llm {
+    0%, 11% { transform: scale(1) }
+    13% { transform: scale(1.04) } 15% { transform: scale(1) }
+    17% { transform: scale(1.04) } 19% { transform: scale(1) }
+    21% { transform: scale(1.04) } 23%, 100% { transform: scale(1) }
+  }
+  @keyframes c1 { 0%, 12% { opacity: 0; transform: translateY(10px) scale(.9) } 15%, 100% { opacity: 1; transform: none } }
+  @keyframes c2 { 0%, 16% { opacity: 0; transform: translateY(10px) scale(.9) } 19%, 100% { opacity: 1; transform: none } }
+  @keyframes c3 { 0%, 20% { opacity: 0; transform: translateY(10px) scale(.9) } 23%, 100% { opacity: 1; transform: none } }
+  @keyframes f1 { 0%, 24% { opacity: 0; transform: translateX(12px) } 28%, 100% { opacity: 1; transform: none } }
+  @keyframes f2 { 0%, 28% { opacity: 0; transform: translateX(12px) } 32%, 100% { opacity: 1; transform: none } }
+  @keyframes p-llm { 0%, 34% { opacity: 0; transform: translateY(14px) } 39%, 100% { opacity: 1; transform: none } }
+
+  @keyframes c-jev { 0%, 44% { opacity: 0; transform: translateY(20px) } 49%, 100% { opacity: 1; transform: none } }
+  @keyframes pulse-jev {
+    0%, 50% { transform: scale(1) }
+    53% { transform: scale(1.05) } 56%, 100% { transform: scale(1) }
+  }
+  @keyframes typed-in { 0%, 51% { opacity: 0; transform: scale(.92) } 55%, 100% { opacity: 1; transform: none } }
+  @keyframes jb1 { 0%, 52% { width: 0 } 57%, 100% { width: 94% } }
+  @keyframes jb2 { 0%, 53% { width: 0 } 57%, 100% { width: 8% } }
+  @keyframes code-in { 0%, 58% { opacity: 0; transform: translateY(8px) } 63%, 100% { opacity: 1; transform: none } }
+  @keyframes p-jev { 0%, 66% { opacity: 0; transform: translateY(14px) } 72%, 100% { opacity: 1; transform: none } }
+
+  @keyframes caption { 0%, 79% { opacity: 0; transform: translateY(12px) } 85%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="kicker"><small>LLM vs Jev · 3 of 3</small>What comes back to code</div>
+
+    <div class="phases">
+      <span>1 · Training</span>
+      <span>2 · Querying</span>
+      <span class="on">3 · Output</span>
+    </div>
+
+    <div class="card col col--llm">
+      <div class="label">Traditional LLM · Text string</div>
+      <div class="ctx">
+        <span class="tok c1">'{"team":</span>
+        <span class="tok c2">"paym…</span>
+        <span class="tok c3">}'</span>
+      </div>
+
+      <div class="engine-row">
+        <div class="eng-box eng--llm">
+          <b>LLM</b>
+          <small>text string</small>
+          <span class="eng-pill">even JSON</span>
+        </div>
+        <div class="arrow-mid"></div>
+        <div class="stage-box">
+          <div class="label">Parser &amp; validation</div>
+          <div class="gate">JSON.parse(text)</div>
+          <span class="flag flag--err">⚠️ Schema / parse error → retry</span>
+          <span class="flag flag--conf">🎲 Confidence: ???</span>
+        </div>
+      </div>
+
+      <div class="point point--llm">
+        <div class="ico">🧩</div>
+        <div><b>Strings to parse &amp; retry</b><span>Possible drift or bad values · no native confidence</span></div>
+      </div>
+    </div>
+
+    <div class="card col col--jev">
+      <div class="label">Jev · Native typed object + odds</div>
+      <div class="ctx">
+        <span class="typed-out">{ choice: <b>"billing"</b>, confidence: <b>0.94</b> }</span>
+      </div>
+
+      <div class="engine-row">
+        <div class="eng-box eng--jev">
+          <b>Jev</b>
+          <small>typed odds</small>
+          <span class="eng-pill">0% error</span>
+        </div>
+        <div class="arrow-mid"></div>
+        <div class="stage-box">
+          <div class="label">Calibrated distribution</div>
+          <div class="vrow win"><span>billing</span><div class="bar"><i></i></div><em>0.94</em></div>
+          <div class="vrow v2"><span>tech</span><div class="bar"><i></i></div><em>0.06</em></div>
+          <div class="code-ok">✓ if (ans.confidence &gt; 0.85) route()</div>
+        </div>
+      </div>
+
+      <div class="point point--jev">
+        <div class="ico">🛡️</div>
+        <div><b>0% type or schema errors</b><span>Answer space fixed upfront — ready for code</span></div>
+      </div>
+    </div>
+
+    <div class="caption">Text strings to <span style="color: var(--blue)">parse &amp; retry</span> vs <span class="underline-pink">typed odds</span> ready for code.</div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

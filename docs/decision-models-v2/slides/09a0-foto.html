@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09a0 · And what if I have a photo?</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Question divider slide before 09-soggetto.html in the video script (docs/decision-models-v2/01-intro-jev-video-script.md):
+  "And what if I have a photo?" — moving from text state to image(photo) and bounding boxes.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 9s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  .eyebrow {
+    position: absolute; left: 0; right: 0; top: 200px; text-align: center;
+    font-size: 28px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #8a93a6;
+    opacity: 0; animation-name: eyebrow;
+  }
+  .title {
+    position: absolute; left: 120px; right: 120px; top: 265px; margin: 0; text-align: center;
+    font-family: var(--hand); font-weight: 400; font-size: 108px; line-height: 1.15;
+  }
+  .title span { display: block; opacity: 0; }
+  .t1 { animation-name: t1; }
+  .t2 { animation-name: t2; }
+  .t2 em { font-style: normal; color: var(--pink); position: relative; }
+  .t2 em::after {
+    content: ""; position: absolute; left: 0; bottom: -8px; height: 11px; width: 0;
+    border-radius: 6px; background: var(--pink); animation-name: under;
+  }
+
+  /* ---------- Swap preview ---------- */
+  .swap {
+    position: absolute; left: 0; right: 0; top: 645px; display: flex; justify-content: center; align-items: center; gap: 28px;
+  }
+  .box-card {
+    display: flex; align-items: center; gap: 18px; padding: 22px 32px; border-radius: 22px;
+    background: #fff; border: 2.5px solid #dfe4ee; font-family: var(--mono); font-size: 25px; opacity: 0;
+  }
+  .box-card .ico { font-family: var(--sans); font-size: 40px; }
+  .b-old { color: #6b7385; animation-name: b-old; }
+  .b-new { border-color: var(--pink); background: var(--pink-bg); color: var(--ink); animation-name: b-new; }
+  .b-new b { color: var(--pink); }
+  .arr { font-family: var(--hand); font-size: 50px; color: #8a93a6; opacity: 0; animation-name: arr; }
+
+  .plus-chip {
+    position: absolute; left: 0; right: 0; top: 795px; text-align: center;
+    font-size: 27px; color: #6b7385; opacity: 0; animation-name: plus;
+  }
+  .plus-chip code { font-family: var(--mono); font-size: 25px; color: var(--pink); background: var(--pink-bg); padding: 4px 12px; border-radius: 8px; font-weight: 600; }
+
+  /* ---------- Timeline (9s loop) ----------
+     0–4%    scene in              4–10%  eyebrow
+     10–18%  "And what if"         16–26% "I have a photo?" + underline (26–36%)
+     42–48%  state: "text"         48–52% arrow →
+     52–60%  state: image(photo)
+     66–74%  "+ a fourth question type: box"
+     94%     final frame           96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes eyebrow { 0%, 4% { opacity: 0; letter-spacing: 7px } 10%, 100% { opacity: 1; letter-spacing: 2px } }
+  @keyframes t1 { 0%, 10% { opacity: 0; transform: translateY(22px) } 18%, 100% { opacity: 1; transform: none } }
+  @keyframes t2 { 0%, 16% { opacity: 0; transform: translateY(22px) scale(.96) } 26%, 100% { opacity: 1; transform: none } }
+  @keyframes under { 0%, 26% { width: 0 } 36%, 100% { width: 100% } }
+
+  @keyframes b-old { 0%, 42% { opacity: 0; transform: translateX(-20px) } 48%, 100% { opacity: .65; transform: none } }
+  @keyframes arr { 0%, 48% { opacity: 0 } 52%, 100% { opacity: 1 } }
+  @keyframes b-new { 0%, 52% { opacity: 0; transform: translateX(20px) scale(.95) } 58% { opacity: 1; transform: scale(1.04) } 60%, 100% { opacity: 1; transform: none } }
+  @keyframes plus { 0%, 66% { opacity: 0; transform: translateY(10px) } 74%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="eyebrow">Beyond text</div>
+    <h1 class="title">
+      <span class="t1">And what if</span>
+      <span class="t2">I have a <em>photo</em>?</span>
+    </h1>
+
+    <div class="swap">
+      <div class="box-card b-old"><span class="ico">📝</span>state: "text…"</div>
+      <span class="arr">→</span>
+      <div class="box-card b-new"><span class="ico">🖼️</span>state: <b>image</b>(photo)</div>
+    </div>
+
+    <div class="plus-chip">Same <code>noul</code> · <code>choice</code> · <code>score</code> — plus a fourth type: <code>box</code></div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>
+

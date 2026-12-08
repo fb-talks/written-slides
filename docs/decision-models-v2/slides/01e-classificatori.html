@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01e · Differences, and where to find them</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Animation for "01e · Dove possiamo trovarli" in the video script (docs/decision-models-v2/01-intro-jev-video-script.md):
+    top-left   generative model (LLM): generates text, slower, verbally justifies its choices
+    top-right  discriminative model (classifier): faster, returns a probability directly without prose
+    bottom     classifiers you already use every day, each trained for a single task
+  The spam probabilities (0.97 · 0.03) are illustrative, not measured.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 12s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  /* ---------- Top: Two families ---------- */
+  .fam { position: absolute; top: 225px; width: 805px; height: 410px; padding: 26px 34px; opacity: 0; }
+  .fam-top { display: flex; align-items: center; justify-content: space-between; }
+  .fam small { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #6b7385; }
+  .speed {
+    padding: 5px 14px; border-radius: 999px; font-size: 19px; font-weight: 700; letter-spacing: .2px;
+  }
+  .speed--slow { background: var(--amber-bg); color: #b54708; border: 1.5px solid var(--amber); }
+  .speed--fast { background: var(--green-bg); color: #067647; border: 1.5px solid var(--green); }
+
+  .fam h3 { margin: 6px 0 16px; font-family: var(--hand); font-size: 46px; font-weight: 400; line-height: 1.1; }
+  .gen { left: 135px; border: 2.5px solid var(--blue); animation-name: gen; }
+  .dis { left: 980px; border: 3px solid var(--pink); animation-name: dis; }
+
+  /* Generative: writes text slowly and justifies its choice in words */
+  .prose-box { height: 158px; padding: 16px 22px; border-radius: 16px; background: var(--blue-bg); overflow: hidden; }
+  .prose-box span {
+    display: block; height: 40px; line-height: 40px; font-family: var(--hand); font-size: 27px; color: var(--ink);
+    white-space: nowrap; clip-path: inset(0 100% 0 0); animation-timing-function: linear;
+  }
+  .prose-box span:nth-child(1) { animation-name: l1; }
+  .prose-box span:nth-child(2) { animation-name: l2; }
+  .prose-box span:nth-child(3) { animation-name: l3; }
+
+  /* Discriminative: fast, returns probabilities directly */
+  .prob-box {
+    height: 158px; padding: 14px 22px; border-radius: 16px; background: var(--stage);
+    display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  }
+  .sample { font-family: var(--mono); font-size: 19px; color: #6b7385; opacity: 0; animation-name: sample; }
+  .opt { display: grid; grid-template-columns: 145px 1fr 84px; align-items: center; gap: 16px; font-size: 24px; font-weight: 600; }
+  .opt .chip { justify-self: start; padding: 5px 14px; font-size: 21px; }
+  .opt .bar { height: 22px; }
+  .opt .bar > i { width: 0; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  .opt .p { font-family: var(--mono); font-size: 25px; text-align: right; opacity: 0; animation-name: pct; }
+  .o1 .bar > i { animation-name: b1; }
+  .o2 .bar > i { animation-name: b2; }
+  .o1 .chip { animation-name: pick; }
+
+  /* Trait pills at bottom of each top card */
+  .traits { margin-top: 18px; display: flex; gap: 12px; opacity: 0; }
+  .traits .chip { padding: 8px 16px; font-size: 21px; }
+  .gen .traits { animation-name: tr-gen; }
+  .dis .traits { animation-name: tr-dis; }
+
+  /* ---------- Bottom: Classifiers you already use ---------- */
+  .uses-title { position: absolute; left: 135px; top: 675px; font-family: var(--hand); font-size: 40px; opacity: 0; animation-name: ut; }
+  .uses-title span { font-family: var(--sans); font-size: 22px; font-weight: 600; opacity: .45; margin-left: 12px; }
+  .uses { position: absolute; left: 135px; top: 745px; display: flex; gap: 30px; }
+  .use { width: 530px; display: flex; align-items: center; gap: 20px; padding: 24px 28px; opacity: 0; }
+  .use .ico { font-size: 44px; }
+  .use b { display: block; font-size: 26px; }
+  .use span { font-family: var(--mono); font-size: 20px; opacity: .6; }
+  .u1 { animation-name: u1; } .u2 { animation-name: u2; } .u3 { animation-name: u3; }
+
+  /* ---------- Timeline (12s loop) ----------
+     0–4%    scene in
+     5–9%    generative card · 9–30% writes its 3-line verbal justification · 30–35% trait pills
+     34–39%  discriminative card (pink) · 39–42% sample · 42–48% snaps to 0.97 / 0.03 · 49–54% trait pills
+     58–63%  "You already use them" · 64–82% spam filter, review sentiment, Gmail tabs
+     94%     final frame (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes gen { 0%, 5% { opacity: 0; transform: translateY(20px) } 9%, 100% { opacity: 1; transform: none } }
+  @keyframes l1 { 0%, 9% { clip-path: inset(0 100% 0 0) } 15%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l2 { 0%, 15% { clip-path: inset(0 100% 0 0) } 21%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes l3 { 0%, 21% { clip-path: inset(0 100% 0 0) } 27%, 100% { clip-path: inset(0 0 0 0) } }
+  @keyframes tr-gen { 0%, 27% { opacity: 0; transform: translateY(8px) } 31%, 100% { opacity: 1; transform: none } }
+
+  @keyframes dis { 0%, 30% { opacity: 0; transform: translateY(20px) } 34%, 100% { opacity: 1; transform: none } }
+  @keyframes sample { 0%, 34% { opacity: 0 } 36%, 100% { opacity: 1 } }
+  @keyframes b1 { 0%, 36% { width: 0 } 41%, 100% { width: 97% } }
+  @keyframes b2 { 0%, 36% { width: 0 } 41%, 100% { width: 3% } }
+  @keyframes pct { 0%, 39% { opacity: 0 } 41%, 100% { opacity: 1 } }
+  @keyframes pick { 0%, 40% { background: #fff } 42%, 100% { background: var(--pink-bg) } }
+  @keyframes tr-dis { 0%, 42% { opacity: 0; transform: translateY(8px) } 46%, 100% { opacity: 1; transform: none } }
+
+  @keyframes ut { 0%, 58% { opacity: 0 } 63%, 100% { opacity: 1 } }
+  @keyframes u1 { 0%, 64% { opacity: 0; transform: translateY(20px) } 69%, 100% { opacity: 1; transform: none } }
+  @keyframes u2 { 0%, 70% { opacity: 0; transform: translateY(20px) } 75%, 100% { opacity: 1; transform: none } }
+  @keyframes u3 { 0%, 76% { opacity: 0; transform: translateY(20px) } 82%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="kicker"><small>Intro</small>Differences, and where to find them</div>
+
+    <div class="card fam gen">
+      <div class="fam-top">
+        <small>Generative model · LLM</small>
+        <span class="speed speed--slow">🐢 slower</span>
+      </div>
+      <h3>✍️ Generates text</h3>
+      <div class="prose-box">
+        <span>"This message looks like spam because</span>
+        <span>'free iPhone' and urgent links are</span>
+        <span>typical phishing hooks…"</span>
+      </div>
+      <div class="traits">
+        <span class="chip">📝 writes prose</span>
+        <span class="chip">💬 justifies choices verbally</span>
+      </div>
+    </div>
+
+    <div class="card fam dis">
+      <div class="fam-top">
+        <small>Discriminative Decision Model</small>
+        <span class="speed speed--fast">⚡ faster</span>
+      </div>
+      <h3>🎯 Returns a probability</h3>
+      <div class="prob-box">
+        <div class="sample">"Win a free iPhone!!! Click here"</div>
+        <div class="opt o1"><span class="chip chip--pink">spam</span><div class="bar"><i></i></div><span class="p">0.97</span></div>
+        <div class="opt o2"><span class="chip">not spam</span><div class="bar bar--grey"><i></i></div><span class="p">0.03</span></div>
+      </div>
+      <div class="traits">
+        <span class="chip chip--pink">📊 calibrated probability</span>
+        <span class="chip">🚫 no verbal essay</span>
+      </div>
+    </div>
+
+    <div class="uses-title">You already use them <span>each one trained for a single task</span></div>
+    <div class="uses">
+      <div class="card use u1"><span class="ico">📧</span><div><b>Spam filter</b><span>spam · not spam</span></div></div>
+      <div class="card use u2"><span class="ico">⭐</span><div><b>Review sentiment</b><span>positive · neutral · negative</span></div></div>
+      <div class="card use u3"><span class="ico">📥</span><div><b>Gmail tabs</b><span>Primary · Promotions · Social</span></div></div>
+    </div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

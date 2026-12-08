@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03a0 · So how does Jev actually work?</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Section divider slide before 03b-tipi-domanda.html and 03a-state-domande.html
+  (docs/decision-models-v2/01-intro-jev-video-script.md):
+  "How do we use them?" — introducing the three closed question types and the state + questions call.
+  Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
+-->
+<style>
+  :root { --loop: 9s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  .eyebrow {
+    position: absolute; left: 0; right: 0; top: 205px; text-align: center;
+    font-size: 28px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #8a93a6;
+    opacity: 0; animation-name: eyebrow;
+  }
+  .title {
+    position: absolute; left: 0; right: 0; top: 265px; margin: 0; text-align: center;
+    font-family: var(--hand); font-weight: 400; line-height: 1.12;
+  }
+  .title span { display: block; opacity: 0; }
+  .t1 { font-size: 88px; animation-name: t1; }
+  .t2 { font-size: 116px; animation-name: t2; }
+  .t2 em { font-style: normal; color: var(--pink); position: relative; }
+  .t2 em::after {
+    content: ""; position: absolute; left: 0; bottom: -8px; height: 11px; width: 0;
+    border-radius: 6px; background: var(--pink); animation-name: under;
+  }
+
+  /* ---------- Preview strip ---------- */
+  .strip {
+    position: absolute; left: 0; right: 0; top: 650px; display: flex; justify-content: center; align-items: center; gap: 24px;
+  }
+  .pill {
+    display: flex; align-items: center; gap: 16px; padding: 20px 30px; border-radius: 20px;
+    background: #fff; border: 2.5px solid #dfe4ee; font-size: 26px; font-weight: 600; opacity: 0;
+  }
+  .pill .ico { font-size: 36px; }
+  .pill code { font-family: var(--mono); font-size: 23px; color: var(--pink); background: var(--pink-bg); padding: 4px 12px; border-radius: 8px; }
+  .pill--pink { border-color: var(--pink); background: var(--pink-bg); color: var(--ink); }
+  .arr { font-family: var(--hand); font-size: 46px; color: #8a93a6; opacity: 0; }
+
+  .p1 { animation-name: p1; } .a1 { animation-name: a1; }
+  .p2 { animation-name: p2; } .a2 { animation-name: a2; }
+  .p3 { animation-name: p3; }
+
+  /* ---------- Timeline (9s loop) ----------
+     0–4%    scene in              4–10%  eyebrow
+     10–18%  "How do we"           16–26% "use them?" + pink underline (26–36%)
+     40–46%  state                 46–54% + closed questions (noul · choice · score)
+     54–62%  → probabilities for your code
+     94%     final frame (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes eyebrow { 0%, 4% { opacity: 0; letter-spacing: 7px } 10%, 100% { opacity: 1; letter-spacing: 2px } }
+  @keyframes t1 { 0%, 10% { opacity: 0; transform: translateY(24px) } 18%, 100% { opacity: 1; transform: none } }
+  @keyframes t2 { 0%, 16% { opacity: 0; transform: translateY(24px) scale(.96) } 26%, 100% { opacity: 1; transform: none } }
+  @keyframes under { 0%, 26% { width: 0 } 36%, 100% { width: 100% } }
+
+  @keyframes p1 { 0%, 40% { opacity: 0; transform: translateY(16px) } 46%, 100% { opacity: 1; transform: none } }
+  @keyframes a1 { 0%, 44% { opacity: 0 } 48%, 100% { opacity: 1 } }
+  @keyframes p2 { 0%, 47% { opacity: 0; transform: translateY(16px) } 53%, 100% { opacity: 1; transform: none } }
+  @keyframes a2 { 0%, 52% { opacity: 0 } 56%, 100% { opacity: 1 } }
+  @keyframes p3 { 0%, 55% { opacity: 0; transform: scale(.9) } 61% { opacity: 1; transform: scale(1.05) } 63%, 100% { opacity: 1; transform: none } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="eyebrow">In practice · Primitives &amp; API</div>
+    <h1 class="title">
+      <span class="t1">So how does</span>
+      <span class="t2"><em>Jev</em> actually work?</span>
+    </h1>
+
+    <div class="strip">
+      <div class="pill p1"><span class="ico">📝</span>1 state</div>
+      <span class="arr a1">+</span>
+      <div class="pill p2"><code>noul</code> <code>choice</code> <code>score</code></div>
+      <span class="arr a2">→</span>
+      <div class="pill pill--pink p3"><span class="ico">📊</span>typed probabilities</div>
+    </div>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>
+
