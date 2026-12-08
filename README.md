@@ -2,7 +2,7 @@
 
 Demos and talk material about Jev, TypeSafe AI's decision model, alone and together with Gemini.
 
-- **Slides:** https://fb-talks.github.io/jev/
+- **Slides:** https://fb-talks.github.io/written-slides/
 - **Demos:** https://jev-eight-mu.vercel.app/
 
 ## Structure: one folder per talk

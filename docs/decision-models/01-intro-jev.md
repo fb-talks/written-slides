@@ -3,7 +3,7 @@
 > **Cos'è questo file.** Gli **appunti di studio** del talk: le spiegazioni complete per capire e rispiegare Jev (come si usa, come "sa" le cose, limiti, costi), con i numeri verificati e le fonti in fondo. Non si legge in video.
 > Quello che si dice e si vede, slide per slide, sta nel copione: [01-intro-jev-video-script.md](./01-intro-jev-video-script.md). Le slide sono in [`slides/`](./slides/).
 
-Le sezioni seguono l'ordine delle slide in [`slides/`](./slides/) e del [copione del video](./01-intro-jev-video-script.md): sotto ogni titolo c'è il link alla slide corrispondente. Le slide sono anche online su [fb-talks.github.io/jev](https://fb-talks.github.io/jev/).
+Le sezioni seguono l'ordine delle slide in [`slides/`](./slides/) e del [copione del video](./01-intro-jev-video-script.md): sotto ogni titolo c'è il link alla slide corrispondente. Le slide sono anche online su [fb-talks.github.io/written-slides](https://fb-talks.github.io/written-slides/).
 
 ---
 
