@@ -263,7 +263,22 @@ statusPop.setAttribute("role", "menu");
 menu.append(statusPop);
 menu.classList.toggle("has-authors", SPEAKERS.length > 1);
 // Numbers, tags and dimming of every row and card, from the status
-const markMenu = () => menu.querySelectorAll(".menu-list a, .menu-cards a").forEach((a) => {
+// Footer of the list (decks with two or more speakers): how many slides of the talk (hidden ones left out) each
+// speaker presents, how many both/all do and how many have no author yet
+const menuFoot = Object.assign(document.createElement("div"), { className: "menu-foot", hidden: SPEAKERS.length < 2 });
+menu.append(menuFoot);
+const showFoot = () => {
+  if (SPEAKERS.length < 2) return;
+  const inTalk = talk();
+  const count = (v) => inTalk.filter((f) => (AUTHOR[f] ?? "") === v).length;
+  const dot = (list) => `<span class="author-mini">${list.map((w) => `<i style="background: ${w.color}"></i>`).join("")}</span>`;
+  const parts = [...SPEAKERS.map((w) => [dot([w]), w.name.split(" ")[0], count(w.id)]),
+    [dot(SPEAKERS), SPEAKERS.length > 2 ? "All" : "Both", count("both")],
+    ['<span class="row-author none">?</span>', "No author", inTalk.filter((f) => !authorsOf(f).length).length]];
+  menuFoot.innerHTML = parts.map(([icon, label, n]) => `<span class="foot-item">${icon}${label.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))} <b>${n}</b></span>`).join("")
+    + `<span class="foot-total">${inTalk.length} in the talk</span>`;
+};
+const markMenu = () => { showFoot(); menu.querySelectorAll(".menu-list a, .menu-cards a").forEach((a) => {
   const f = a.getAttribute("href");
   const s = statusOf(f);
   a.classList.toggle("is-draft", s === "draft");
@@ -280,7 +295,7 @@ const markMenu = () => menu.querySelectorAll(".menu-list a, .menu-cards a").forE
     dot.title = who.length ? `Presented by ${who.map((w) => w.name).join(" & ")}` : "No author yet";
     dot.setAttribute("aria-label", dot.title);
   }
-});
+}); };
 markMenu();
 menu.addEventListener("click", (e) => {
   const dots = e.target.closest(".row-dots") ?? (dev ? e.target.closest(".row-author") : null);

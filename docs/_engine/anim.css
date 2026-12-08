@@ -230,6 +230,20 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .menu-show label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .menu-show input { margin: 0; accent-color: var(--pink); cursor: pointer; }
 .slide-menu.no-hidden a.is-hidden, .slide-menu.no-draft a.is-draft, .slide-menu.no-remove a.is-remove { display: none; }
+/* Footer of the slide list: slides per speaker (decks with two or more speakers) */
+.menu-foot {
+  position: sticky; bottom: -12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  margin: 8px 0 -12px; padding: 12px 20px; background: #fff; border-top: 1px solid #eef0f4;
+  font: 500 13px var(--sans); color: #4b5563;
+}
+.menu-foot[hidden] { display: none; }
+.menu-foot .foot-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.menu-foot .foot-item b { color: var(--ink); font: 700 13px var(--mono); }
+.menu-foot .author-mini { display: flex; }
+.menu-foot .author-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.menu-foot .author-mini i + i { margin-left: -6px; }
+.menu-foot .row-author.none { display: inline-flex; width: 14px; height: 14px; }
+.menu-foot .foot-total { margin-left: auto; color: #9aa3b2; font: 500 12px var(--mono); }
 .menu-cards { display: none; }
 .slide-menu.cards { width: 760px; }
 .slide-menu.cards .menu-list { display: none; }
