@@ -1054,7 +1054,10 @@ const editNotes = ({ focus = true } = {}) => {
     if (on !== shown) { play.innerHTML = on ? PAUSE : PLAY; play.classList.toggle("on", on); shown = on; }
     // The spoken part(s) for the point the slide is at: the latest start at or before it
     // Same rule as the steps: a part is on once → takes the slide past its stop, up to the next wait included
-    const t = now() / 1000;
+    // In the notes window, the slide on screen is the one in the slides window: its step (remoteStep, as in the read
+    // view) stands for a time just past that step's stop; this window's own copy of the slide never moves
+    const k = presenter && remoteStep !== null ? remoteStep - (leadStep ? 1 : 0) - 1 : null;
+    const t = k === null ? now() / 1000 : k >= 0 && stops[k] !== undefined ? (stops[k] * loop) / 1000 + 0.01 : 0;
     const live = quotes().map((q) => q.time).filter((x) => x === 0 || x < t - 0.001);
     const at = live.length ? Math.max(...live) : -1;
     quotes().forEach((q) => q.label.classList.toggle("current", q.time === at));
