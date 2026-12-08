@@ -223,7 +223,7 @@ Jev, Gemini Decision, Flash e Flash Lite affiancati: risposta, tempo, token e co
 **Bottone**
 Prova le demo
 
-_Nota: link https://jev-eight-mu.vercel.app/. Aggiungi vicino al bottone: "Per usarle può servirti la tua chiave API" `[confermare]`._
+_Nota: link https://written-slides.vercel.app/. Aggiungi vicino al bottone: "Per usarle può servirti la tua chiave API" `[confermare]`._
 
 ---
 

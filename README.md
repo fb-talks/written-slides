@@ -3,7 +3,7 @@
 Talks, animated slides, demos and video-course material: Jev and Gemini decision models, built-in AI in Chrome, AI agents.
 
 - **Slides:** https://fb-talks.github.io/written-slides/ (every deck, the same card list as `npm run slides`)
-- **Demos:** https://jev-eight-mu.vercel.app/
+- **Demos:** https://written-slides.vercel.app/
 
 ## Structure: one folder per talk
 
