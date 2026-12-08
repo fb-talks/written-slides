@@ -79,6 +79,8 @@ const slideStatus = {
   "09b-box.html": "hidden",
   "09c-sempre-box.html": "hidden",
   "09d-descrivi.html": "hidden",
+  "09e-tempi-limiti.html": "remove",
+  "06-come-sa.html": "remove",
   "06a0-modello-base.html": "hidden",
   "06a-parola-dopo.html": "hidden",
   "06b-coordinate.html": "hidden",
@@ -88,6 +90,46 @@ const slideStatus = {
   "06f-scommessa.html": "hidden",
   "06g-quando-sbaglia.html": "hidden",
   "10h-demo.html": "hidden",
+};
+
+// Speakers of the talk: with two or more, the notes get an Author button and each slide shows, next to its number,
+// a dot in the colour of who presents it
+const speakers = [
+  { id: "zelda", name: "Zelda Ailine Luconi", color: "var(--pink)" },
+  { id: "fabio", name: "Fabio Biondi", color: "var(--blue)" },
+];
+// Who presents each slide (set from the Author button in the notes): a speaker id, or "both"
+const slideAuthor = {
+  "00-copertina.html": "both",
+  "08-chiusura.html": "zelda",
+  "01e-classificatori.html": "fabio",
+  "01b-speaker.html": "both",
+  "02a-tre-modi.html": "zelda",
+  "02b-come-funziona-llm.html": "zelda",
+  "03a0-come-li-usiamo.html": "fabio",
+  "03b-tipi-domanda.html": "fabio",
+  "03a-state-domande.html": "zelda",
+  "03d0-esempio.html": "fabio",
+  "03d-codice.html": "fabio",
+  "03e-noul.html": "fabio",
+  "03f-choice.html": "zelda",
+  "03g-score.html": "zelda",
+  "04a0-confidenza.html": "fabio",
+  "04-tre-fasce.html": "fabio",
+  "09a0-foto.html": "zelda",
+  "09-soggetto.html": "zelda",
+  "07a-limiti.html": "fabio",
+  "07b-costi.html": "zelda",
+  "07c-non-solo-jev.html": "fabio",
+  "10-combinare.html": "zelda",
+  "10a-riscrive.html": "zelda",
+  "10b-risponde.html": "fabio",
+  "10c-propone.html": "zelda",
+  "10d-email.html": "fabio",
+  "10e-siti.html": "zelda",
+  "10f-csv.html": "fabio",
+  "10g-router.html": "zelda",
+  "11-sommario.html": "both",
 };
 
 // Speaker notes and slide titles: for each slide, the section of this script that holds its 🎬 link
