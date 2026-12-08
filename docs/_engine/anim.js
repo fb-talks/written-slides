@@ -175,23 +175,26 @@ notesToggle.className = "notes-toggle";
 notesToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>';
 notesToggle.title = "Speaker notes (N)";
 notesToggle.setAttribute("aria-label", "Speaker notes");
-const notesWindow = document.createElement("button");
-// In the notes head, next to the side and ✕ buttons
-notesWindow.className = "notes-place notes-window";
-notesWindow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
-notesWindow.title = "Notes in a new window (P)";
+const NOTES_WINDOW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+// In the ⋮ menu of the notes head
+const notesWindow = Object.assign(document.createElement("button"), { className: "notes-place-item notes-window", title: "Notes in a new window (P)" });
+notesWindow.innerHTML = `${NOTES_WINDOW_ICON}<span>Notes in a new window</span><kbd>P</kbd>`;
 notesWindow.setAttribute("aria-label", "Open the notes in a new window");
-// Where the notes panel sits: one button before ✕ switches it between the bottom and the right; its icon shows
-// where the panel goes on click
-const sideToggle = Object.assign(document.createElement("button"), { className: "notes-place notes-side" });
+// The same ↗ in the dock, right of the notes icon: only while the notes panel is closed (hidden with it, in CSS)
+const dockNotesWindow = Object.assign(document.createElement("button"), { className: "notes-toggle dock-notes-window", innerHTML: NOTES_WINDOW_ICON, title: notesWindow.title });
+dockNotesWindow.setAttribute("aria-label", "Open the notes in a new window");
+// Where the notes panel sits: an item of the ⋮ menu switches it between the bottom and the right; its icon and text
+// say where the panel goes on click
+const sideToggle = Object.assign(document.createElement("button"), { className: "notes-place-item notes-side" });
 const showSide = () => {
   const label = notesRight ? "Notes at the bottom" : "Notes on the right";
-  sideToggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/>${notesRight ? '<path d="M3 14h18"/>' : '<path d="M14 4v16"/>'}</svg>`;
+  sideToggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/>${notesRight ? '<path d="M3 14h18"/>' : '<path d="M14 4v16"/>'}</svg><span>${label}</span>`;
   sideToggle.title = label;
   sideToggle.setAttribute("aria-label", label);
 };
 sideToggle.addEventListener("click", () => {
   sideToggle.blur();
+  moreMenu.hidden = true;
   notesRight = !notesRight;
   try { notesRight ? localStorage.setItem(SIDE, "right") : localStorage.removeItem(SIDE); } catch {}
   showSide();
@@ -211,7 +214,7 @@ const showAuthorDots = () => {
 };
 showAuthorDots();
 dock.append(authorDots);
-// Bottom right: Notes (↗, the notes in their own window, is in the notes head; full screen top right)
+// Bottom right: Notes and ↗ (the notes in their own window; also in the notes head); full screen top right
 const dockRight = Object.assign(document.createElement("div"), { className: "dock dock-right" });
 // In the notes window only: put the notes back into the slides window (and close this one)
 const notesBack = Object.assign(document.createElement("button"), { className: "notes-back", textContent: "⇲ Back to the slides window" });
@@ -228,7 +231,7 @@ document.addEventListener("fullscreenchange", showFullscreen);
 fullscreen.addEventListener("click", () => { fullscreen.blur(); toggleFullscreen(); });
 // Demo: when the slide's section has a "🧪 **DEMO**: [label](https://…)" line, "Demo N ↗" opens it in a new tab
 const dockDemo = Object.assign(document.createElement("a"), { className: "dock-demo", target: "_blank", rel: "noopener", hidden: true });
-dockRight.append(dockDemo, notesToggle, notesBack);
+dockRight.append(dockDemo, notesToggle, dockNotesWindow, notesBack);
 document.body.append(fullscreen);
 
 const menu = document.createElement("nav");
@@ -237,17 +240,28 @@ const slideTitle = (f) => f.replace(/^[^-]+-/, "").replace(/\.html$/, "").replac
 const current = (f) => (f === file ? ' class="current" aria-current="page"' : "");
 const DOTS = '<span class="row-dots" role="button" tabindex="-1" title="Status: draft, to remove, hidden" aria-label="Slide status">'
   + '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></span>';
+// Who presents the slide (decks with two or more speakers): a dot per speaker, a black ? when nobody is set yet;
+// with npm run slides a click opens the same Author dropdown as in the notes
+const AUTHOR_DOT = '<span class="row-author" role="button" tabindex="-1"></span>';
 // Two views, switched from the sticky buttons on top (remembered): a list, or cards three to a row with a
 // preview of each slide (its last frame, ?still, loaded as it scrolls into view)
-menu.innerHTML = '<div class="menu-head"><button data-view="list">List</button><button data-view="cards">Cards</button></div>'
+menu.innerHTML = '<div class="menu-head">'
+  + '<button data-view="list" title="List" aria-label="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>'
+  + '<button data-view="cards" title="Cards" aria-label="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></button>'
+  // Show: which slides of the list (both views) appear, by status; remembered per deck
+  + '<div class="menu-show">'
+  + '<label><input type="checkbox" data-show="hidden" checked>Hidden</label>'
+  + '<label><input type="checkbox" data-show="draft" checked>Draft</label>'
+  + '<label><input type="checkbox" data-show="remove" checked>To remove</label></div></div>'
   + '<div class="menu-list">' + slides
-  // Position in the talk (what the presenter says and the badge counts), then the file prefix; ⋮ sets the status
-  .map((f) => `<a href="${f}"${current(f)}><b class="slide-n"></b><code>${prefix(f)}</code><span class="slide-title">${slideTitle(f)}</span><em class="slide-tag"></em>${DOTS}</a>`)
+  // Position in the talk (what the presenter says and the badge counts), the author dot, the title; ⋮ sets the status
+  .map((f) => `<a href="${f}"${current(f)}><b class="slide-n"></b>${AUTHOR_DOT}<span class="slide-title">${slideTitle(f)}</span><em class="slide-tag"></em>${DOTS}</a>`)
   .join("") + '</div><div class="menu-cards"></div>';
 // The status popup of the slide list (⋮ on a row or a card): one for the whole menu
 const statusPop = Object.assign(document.createElement("div"), { className: "notes-place-menu status-pop", hidden: true });
 statusPop.setAttribute("role", "menu");
 menu.append(statusPop);
+menu.classList.toggle("has-authors", SPEAKERS.length > 1);
 // Numbers, tags and dimming of every row and card, from the status
 const markMenu = () => menu.querySelectorAll(".menu-list a, .menu-cards a").forEach((a) => {
   const f = a.getAttribute("href");
@@ -258,17 +272,29 @@ const markMenu = () => menu.querySelectorAll(".menu-list a, .menu-cards a").forE
   a.querySelector(".slide-n").textContent = num(f) || "–";
   const tag = a.querySelector(".slide-tag");
   if (tag) tag.textContent = statusLabel(s);
+  const dot = a.querySelector(".row-author");
+  if (dot) {
+    const who = authorsOf(f);
+    dot.classList.toggle("none", !who.length);
+    dot.innerHTML = who.length ? who.map((w) => `<i style="background: ${w.color}"></i>`).join("") : "?";
+    dot.title = who.length ? `Presented by ${who.map((w) => w.name).join(" & ")}` : "No author yet";
+    dot.setAttribute("aria-label", dot.title);
+  }
 });
 markMenu();
 menu.addEventListener("click", (e) => {
-  const dots = e.target.closest(".row-dots");
+  const dots = e.target.closest(".row-dots") ?? (dev ? e.target.closest(".row-author") : null);
   if (!dots) { if (!statusPop.contains(e.target)) statusPop.hidden = true; return; }
   e.preventDefault();
   e.stopPropagation();
   const f = dots.closest("a").getAttribute("href");
-  if (!statusPop.hidden && statusPop.dataset.file === f) { statusPop.hidden = true; return; }
+  // The same popup for the status (⋮) and the author (the dot)
+  const kind = dots.classList.contains("row-author") ? "author" : "status";
+  if (!statusPop.hidden && statusPop.dataset.file === f && statusPop.dataset.kind === kind) { statusPop.hidden = true; return; }
   statusPop.dataset.file = f;
-  statusPop.replaceChildren(...statusItems(f, () => { statusPop.hidden = true; }));
+  statusPop.dataset.kind = kind;
+  const close = () => { statusPop.hidden = true; };
+  statusPop.replaceChildren(...(kind === "author" ? authorItems(f, close) : statusItems(f, close)));
   statusPop.hidden = false;
   const r = dots.getBoundingClientRect();
   const m = menu.getBoundingClientRect();
@@ -293,13 +319,28 @@ const setView = (view) => {
   if (view === "cards" && !cards.children.length) {
     const titles = [...menu.querySelectorAll(".menu-list a .slide-title")].map((s) => s.innerHTML);
     cards.innerHTML = slides.map((f, i) => `<a href="${f}"${current(f)}><div class="card-shot">`
-      + `<iframe src="${f}?still" loading="lazy" tabindex="-1" aria-hidden="true"></iframe><b class="slide-n"></b><em class="slide-tag"></em>${DOTS}</div>`
+      + `<iframe src="${f}?still" loading="lazy" tabindex="-1" aria-hidden="true"></iframe><span class="card-n"><b class="slide-n"></b>${AUTHOR_DOT}</span><em class="slide-tag"></em>${DOTS}</div>`
       + `<span class="slide-title">${titles[i]}</span></a>`).join("");
     markMenu();
   }
   if (menu.classList.contains("open")) menu.querySelector(`.menu-${view} .current`)?.scrollIntoView({ block: "center" });
 };
 menu.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { b.blur(); setView(b.dataset.view); }));
+// Show: hidden / draft / to remove (all on by default); off adds .no-<status> to the menu. Saved per deck
+const SHOW = `anim-menu-show:${deck}`;
+let shown = {};
+try { shown = JSON.parse(localStorage.getItem(SHOW) || "{}"); } catch {}
+menu.querySelectorAll("[data-show]").forEach((c) => {
+  const s = c.dataset.show;
+  c.checked = shown[s] !== false;
+  menu.classList.toggle(`no-${s}`, !c.checked);
+  c.addEventListener("change", () => {
+    shown[s] = c.checked;
+    menu.classList.toggle(`no-${s}`, !c.checked);
+    statusPop.hidden = true;
+    try { localStorage.setItem(SHOW, JSON.stringify(shown)); } catch {}
+  });
+});
 const openMenu = (on) => {
   menu.classList.toggle("open", on);
   if (on) setView(menuView);
@@ -414,8 +455,8 @@ const fitMenu = (m) => {
   const over = panel.left + 8 - m.getBoundingClientRect().left;
   if (over > 0) m.style.right = `${-over}px`;
 };
-// The status button (dev mode) opens the status dropdown; its icon is the slide's current status. Next to it:
-// T (Slide details: label and title) and Export
+// The status button (dev mode) opens the status dropdown; it is a badge with the slide's current status. Next to it:
+// ⋮ (Title, Export, where the notes sit, notes in a new window)
 const placeWrap = Object.assign(document.createElement("div"), { className: "notes-more notes-status-btn", hidden: true });
 const placeToggle = Object.assign(document.createElement("button"), { className: "notes-place notes-state" });
 placeToggle.setAttribute("aria-haspopup", "true");
@@ -423,7 +464,7 @@ const placeMenu = Object.assign(document.createElement("div"), { className: "not
 placeMenu.setAttribute("role", "menu");
 placeToggle.addEventListener("click", () => {
   placeToggle.blur();
-  details.hidden = true;
+  details.hidden = moreMenu.hidden = true;
   statusGroup.hidden = !dev;
   if (dev) statusGroup.replaceChildren(...statusItems(file, () => { placeMenu.hidden = true; }));
   placeMenu.hidden = !placeMenu.hidden;
@@ -431,7 +472,7 @@ placeToggle.addEventListener("click", () => {
 });
 addEventListener("pointerdown", (e) => {
   if (!placeWrap.contains(e.target)) placeMenu.hidden = true;
-  if (!detailsWrap.contains(e.target)) details.hidden = true;
+  if (!detailsWrap.contains(e.target)) details.hidden = moreMenu.hidden = true;
 });
 // Slide details (the gear in the notes head, with npm run slides): the small label and the title at the top left of
 // the slide (its .kicker), saved into the slide's .html; the <title> of the page follows the title
@@ -441,10 +482,23 @@ details.innerHTML = '<b>Slide details</b>'
   + '<label>Title<input name="title" autocomplete="off" required></label>'
   + '<div class="slide-details-actions"><button class="notes-btn save">Save</button>'
   + '<button type="button" class="notes-btn cancel">Cancel</button><span class="notes-status"></span></div>';
-const detailsWrap = Object.assign(document.createElement("div"), { className: "notes-more notes-details", hidden: true });
-const detailsItem = Object.assign(document.createElement("button"), { className: "notes-place notes-title", title: "Title: the label and the title at the top left of the slide" });
+const detailsWrap = Object.assign(document.createElement("div"), { className: "notes-more notes-details" });
+const detailsItem = Object.assign(document.createElement("button"), { className: "notes-place-item notes-title", title: "The label and the title at the top left of the slide", hidden: true });
 detailsItem.setAttribute("aria-label", "Slide details");
-detailsItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>';
+detailsItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><span>Title</span>';
+// ⋮ in the notes head: Title (with npm run slides), Export, notes at the bottom / on the right, notes in a new window
+const moreToggle = Object.assign(document.createElement("button"), { className: "notes-place notes-dots", title: "More" });
+moreToggle.setAttribute("aria-haspopup", "true");
+moreToggle.setAttribute("aria-label", "More");
+moreToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>';
+const moreMenu = Object.assign(document.createElement("div"), { className: "notes-place-menu", hidden: true });
+moreMenu.setAttribute("role", "menu");
+moreToggle.addEventListener("click", () => {
+  moreToggle.blur();
+  placeMenu.hidden = details.hidden = authorMenu.hidden = true;
+  moreMenu.hidden = !moreMenu.hidden;
+  fitMenu(moreMenu);
+});
 const field = (name) => details.querySelector(`[name="${name}"]`);
 const KICKER = /<div class="kicker">(?:<small>([\s\S]*?)<\/small>)?([\s\S]*?)<\/div>/;
 const kickerParts = () => {
@@ -455,7 +509,7 @@ const kickerParts = () => {
 };
 detailsItem.addEventListener("click", () => {
   detailsItem.blur();
-  placeMenu.hidden = true;
+  placeMenu.hidden = moreMenu.hidden = true;
   if (!details.hidden) { details.hidden = true; return; }
   // A slide with its own layout (cover, title, speakers…) has no label + title at the top left: say so
   const none = !document.querySelector(".kicker");
@@ -510,7 +564,8 @@ details.addEventListener("submit", (e) => {
   });
 });
 placeWrap.append(placeToggle, placeMenu);
-detailsWrap.append(detailsItem, details);
+moreMenu.append(detailsItem, sideToggle, notesWindow);
+detailsWrap.append(moreToggle, moreMenu, details);
 const headPreview = Object.assign(document.createElement("button"), { className: "notes-btn notes-head-preview", textContent: "Preview", title: "Back to the notes as you read them while presenting (saves first)" });
 headPreview.addEventListener("click", () => { headPreview.blur(); previewEdit?.(); });
 // Edit (dev mode, reading the notes) sits where Preview sits while editing: first on the left
@@ -558,14 +613,16 @@ const applyAuthor = (next) => {
   Object.assign(AUTHOR, next);
   showAuthorDots();
   showAuthorBtn();
+  markMenu();
 };
-const authorItems = () => {
-  const head = Object.assign(document.createElement("div"), { className: "status-head", textContent: `Author · ${prefix(file)}` });
+// The Author choices of slide f (the notes head, or a dot of the slide list); done closes the dropdown
+const authorItems = (f, done) => {
+  const head = Object.assign(document.createElement("div"), { className: "status-head", textContent: `Author · ${prefix(f)}` });
   const note = Object.assign(document.createElement("div"), { className: "notes-status status-msg" });
   const dots = (list) => `<span class="author-mini">${list.map((s) => `<i style="background: ${s.color}"></i>`).join("")}</span>`;
   const choices = [...SPEAKERS.map((s) => [s.id, s.name, [s]]), ["both", SPEAKERS.length > 2 ? "All" : "Both", SPEAKERS], ["", "Nobody", []]];
   const items = choices.map(([value, label, list]) => {
-    const on = (AUTHOR[file] ?? "") === value;
+    const on = (AUTHOR[f] ?? "") === value;
     const b = document.createElement("button");
     b.className = `notes-place-item status-item author-item${on ? " on" : ""}`;
     b.setAttribute("role", "menuitemradio");
@@ -575,9 +632,9 @@ const authorItems = () => {
       e.preventDefault();
       e.stopPropagation();
       b.blur();
-      if (on) { authorMenu.hidden = true; return; }
+      if (on) { done(); return; }
       note.textContent = "Saving…";
-      saveAuthor(file, value).then(() => { authorMenu.hidden = true; }, (err) => {
+      saveAuthor(f, value).then(done, (err) => {
         note.textContent = err === 409 ? "The deck's anim.js changed: reload and try again."
           : "Not saved: is npm run slides running (restarted)?";
       });
@@ -588,34 +645,35 @@ const authorItems = () => {
 };
 authorToggle.addEventListener("click", () => {
   authorToggle.blur();
-  placeMenu.hidden = details.hidden = true;
-  authorMenu.replaceChildren(...authorItems());
+  placeMenu.hidden = details.hidden = moreMenu.hidden = true;
+  authorMenu.replaceChildren(...authorItems(file, () => { authorMenu.hidden = true; }));
   authorMenu.hidden = !authorMenu.hidden;
   fitMenu(authorMenu);
 });
 addEventListener("pointerdown", (e) => { if (!authorWrap.contains(e.target)) authorMenu.hidden = true; });
 // Export: the same panel as O and the toolbar's gear
-const exportItem = Object.assign(document.createElement("button"), { className: "notes-place notes-export", title: "Export: image, PNG or PDF (O)" });
+const exportItem = Object.assign(document.createElement("button"), { className: "notes-place-item notes-export", title: "Export: image, PNG or PDF (O)" });
 exportItem.setAttribute("aria-label", "Export");
-exportItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
-exportItem.addEventListener("click", () => { exportItem.blur(); placeMenu.hidden = true; details.hidden = true; showOptions(true); });
-notes.querySelector(".notes-head").append(headEdit, headTimeline, headPreview, headSave, authorWrap, placeWrap, detailsWrap, exportItem, notesWindow, sideToggle, headClose);
-// Status (with npm run slides): Normal, Draft, To remove or Hidden for this slide, the same as ⋮ in the slide list
+exportItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Export</span><kbd>O</kbd>';
+moreMenu.insertBefore(exportItem, sideToggle);
+exportItem.addEventListener("click", () => { exportItem.blur(); placeMenu.hidden = moreMenu.hidden = true; details.hidden = true; showOptions(true); });
+notes.querySelector(".notes-head").append(headEdit, headTimeline, headPreview, headSave, authorWrap, placeWrap, detailsWrap, headClose);
+// Status (with npm run slides): Approved, Draft, To remove or Hidden for this slide, the same as ⋮ in the slide list
 const statusGroup = Object.assign(document.createElement("div"), { className: "status-group", hidden: true });
 placeMenu.append(statusGroup);
 
-// Status items: Normal, Draft, To remove, Hidden, with a check on the current one. Saved into slideStatus in the deck's
+// Status items: Approved, Draft, To remove, Hidden, with a check on the current one. Saved into slideStatus in the deck's
 // _shared/anim.js (POST /__notes), applied here right away and sent to the deck's other windows.
 const STATUS_ITEMS = [
-  ["", "Normal", "In the talk", '<path d="M5 12l5 5 9-10"/>'],
+  ["", "Approved", "In the talk", '<path d="M5 12l5 5 9-10"/>'],
   ["draft", "Draft", "In the talk, with a DRAFT badge", '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'],
   ["remove", "To remove", "In the talk, with a red TO REMOVE badge", '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>'],
   ["hidden", "Hidden", "Out of the talk, only in this list", '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-3 3.4M6.6 6.6A16 16 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4.4-1.1"/>'],
 ];
-// The status button shows the icon of the current status, with a tooltip that names it
+// The status button is a badge with the name of the current status (coloured like the slide's badge) and a ▾
 const showState = () => {
-  const [, label, hint, icon] = STATUS_ITEMS.find(([v]) => v === statusOf(file)) ?? STATUS_ITEMS[0];
-  placeToggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  const [, label, hint] = STATUS_ITEMS.find(([v]) => v === statusOf(file)) ?? STATUS_ITEMS[0];
+  placeToggle.innerHTML = `<span>${label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>`;
   placeToggle.title = `Status: ${label} (${hint.charAt(0).toLowerCase()}${hint.slice(1)}). Click to change it`;
   placeToggle.setAttribute("aria-label", `Status: ${label}`);
   placeToggle.dataset.state = statusOf(file) || "normal";
@@ -716,8 +774,8 @@ const openNotesWindow = () => {
   window.open(`${file}?notes`, `anim-notes:${deck}`, "popup,width=960,height=900");
   setNotes(false);
 };
-notesWindow.addEventListener("click", () => {
-  notesWindow.blur();
+for (const b of [notesWindow, dockNotesWindow]) b.addEventListener("click", () => {
+  b.blur();
   openNotesWindow();
 });
 
@@ -802,7 +860,7 @@ const loadNotes = () => fetch(SCRIPT, { cache: "no-store" })
   .then((r) => {
     dev = r.headers.has("X-Slides-Dev");
     menu.classList.toggle("dev", dev);
-    detailsWrap.hidden = placeWrap.hidden = !dev;
+    detailsItem.hidden = placeWrap.hidden = !dev;
     authorWrap.hidden = !dev || SPEAKERS.length < 2;
     return r.ok ? r.text() : Promise.reject(r.status);
   })

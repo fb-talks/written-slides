@@ -116,6 +116,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 .author-item .author-mini { display: flex; flex-direction: row; align-items: center; width: 18px; flex: none; justify-content: center; }
 .author-item .author-mini i + i { margin-left: -6px; }
 .dock .notes-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock .dock-notes-window svg { stroke-width: 2; }
 .notes-open:not(.bare) .dock .notes-toggle { display: none; }
 /* Top of the notes panel, stays put while the notes scroll: the buttons that place it at the bottom or on the right */
 .notes-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: flex-end; gap: 6px; padding: 8px 12px 6px; background: #fff; }
@@ -137,11 +138,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 }
 .notes-place:hover { color: var(--pink); border-color: var(--pink); }
 .notes-place svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
-/* Status button: the icon of the current status, coloured like its badge */
+/* Status button: a badge with the name of the current status, coloured like the slide's badge, and a ▾ */
 .notes-status-btn[hidden] { display: none; }
-.notes-state[data-state="draft"] { color: #d97706; border-color: #f59e0b; }
-.notes-state[data-state="remove"] { color: #dc2626; border-color: #dc2626; }
-.notes-state[data-state="hidden"] { color: #475569; border-color: #94a3b8; }
+.notes-place.notes-state {
+  display: inline-flex; gap: 4px; width: auto; padding: 0 6px 0 10px; border-radius: 999px;
+  font: 700 11px/1 var(--mono); letter-spacing: .6px; text-transform: uppercase;
+  color: #15803d; background: #f0fdf4; border-color: #86efac;
+}
+.notes-place.notes-state svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.notes-state[data-state="draft"] { color: #b45309; background: #fffbeb; border-color: #f59e0b; }
+.notes-state[data-state="remove"] { color: #dc2626; background: #fef2f2; border-color: #f87171; }
+.notes-state[data-state="hidden"] { color: #475569; background: #f1f5f9; border-color: #94a3b8; }
+.notes-place.notes-state:hover { filter: brightness(.97); border-color: currentColor; }
+/* ⋮ menu items: icon, text and, for the notes window, its key */
+.notes-dots svg circle { fill: currentColor; stroke: none; }
+.notes-dots + .notes-place-menu { min-width: 260px; }
+.notes-dots + .notes-place-menu .notes-place-item { white-space: nowrap; }
+.notes-place-item kbd { margin-left: auto; padding: 1px 6px; border: 1px solid #e3e7ef; border-radius: 5px; font: 500 11px var(--mono); color: #6b7280; }
 .notes-place-menu > .status-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 /* ⋮ dropdown: where the panel sits */
 .notes-more { position: relative; }
@@ -207,6 +220,16 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
   font: 500 13px var(--mono); cursor: pointer;
 }
 .menu-head button.on { border-color: var(--pink); background: var(--pink-bg); color: var(--pink); }
+.menu-head { flex-wrap: wrap; align-items: center; }
+/* List and Cards: two icons */
+.menu-head button[data-view] { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; }
+.menu-head button[data-view] svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.menu-head button[data-view] circle { fill: currentColor; stroke: none; }
+/* Show: hidden / draft / to remove, after List and Cards (on a row of their own when there is no room) */
+.menu-show { display: flex; align-items: center; gap: 12px; margin-left: auto; padding-left: 8px; font: 500 12px var(--mono); color: #6b7280; }
+.menu-show label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.menu-show input { margin: 0; accent-color: var(--pink); cursor: pointer; }
+.slide-menu.no-hidden a.is-hidden, .slide-menu.no-draft a.is-draft, .slide-menu.no-remove a.is-remove { display: none; }
 .menu-cards { display: none; }
 .slide-menu.cards { width: 760px; }
 .slide-menu.cards .menu-list { display: none; }
@@ -574,6 +597,19 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .slide-menu a:hover .row-dots, .slide-menu a.is-draft .row-dots, .slide-menu a.is-remove .row-dots, .slide-menu a.is-hidden .row-dots, .row-dots:focus-visible { opacity: 1; }
 .menu-cards .row-dots { position: absolute; right: 6px; top: 6px; background: rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .menu-cards .row-dots:hover { background: #fff; }
+/* Who presents the slide (decks with two or more speakers): a dot per speaker, a black ? when nobody is set */
+.row-author { display: none; flex: none; align-self: center; align-items: center; justify-content: center; min-width: 14px; height: 14px; }
+.slide-menu.has-authors .row-author { display: inline-flex; }
+.row-author i { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.row-author i + i { margin-left: -6px; }
+.row-author.none { width: 14px; border-radius: 50%; background: #111827; color: #fff; font: 700 10px/1 var(--sans); }
+.slide-menu.dev .row-author { cursor: pointer; }
+.slide-menu.dev .row-author:hover { transform: scale(1.25); }
+/* Cards: the number and the author dot, top left of the preview */
+.menu-cards .card-n { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 6px; }
+.slide-menu .menu-cards .card-n .slide-n { position: static; }
+.menu-cards .row-author { padding: 3px; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(0,0,0,.15); min-width: 20px; height: 20px; box-sizing: border-box; }
+.menu-cards .row-author.none { padding: 0; background: #111827; color: #fff; width: 20px; font-size: 12px; }
 
 .status-pop { position: absolute; top: 0; left: 0; right: auto; z-index: 70; width: 250px; font-weight: 500; }
 .status-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eef1f6; }
