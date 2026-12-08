@@ -50,3 +50,13 @@ _export/
 
 # PromptOps session assets
 .promptops-assets/
+
+# teaser videos (docs/_teaser-kit): renders, frames and music stay local
+docs/*/teaser/out/
+docs/*/teaser/scenes/
+docs/*/teaser/check/
+docs/*/teaser/work/
+docs/*/teaser/**/*.mp4
+docs/*/teaser/**/*.wav
+docs/*/teaser/**/*.mp3
+docs/_teaser-kit/.venv/

@@ -1,0 +1,15 @@
+/* Fonts of the teasers: Inter 4.1 (rsms/inter, OFL), Fira Sans (fontsource, OFL). DejaVu Sans Mono: the locally installed Powerline variant. */
+@font-face{font-family:'Inter Display';font-weight:400;src:url(InterDisplay-Regular.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url(Inter-Regular.woff2) format('woff2')}
+@font-face{font-family:'Inter Display';font-weight:500;src:url(InterDisplay-Medium.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;src:url(Inter-Medium.woff2) format('woff2')}
+@font-face{font-family:'Inter Display';font-weight:600;src:url(InterDisplay-SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(Inter-SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Inter Display';font-weight:700;src:url(InterDisplay-Bold.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;src:url(Inter-Bold.woff2) format('woff2')}
+@font-face{font-family:'Inter Display';font-weight:800;src:url(InterDisplay-ExtraBold.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:800;src:url(Inter-ExtraBold.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:400;src:url(FiraSans-400.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:500;src:url(FiraSans-500.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:600;src:url(FiraSans-600.woff2) format('woff2')}
+@font-face{font-family:'DejaVu Sans Mono';src:local('DejaVu Sans Mono'),local('DejaVuSansMono'),local('DejaVu Sans Mono for Powerline')}
