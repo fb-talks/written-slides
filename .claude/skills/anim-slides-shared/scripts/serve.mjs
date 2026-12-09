@@ -193,6 +193,22 @@ http.createServer((req, res) => {
     if (first) return res.writeHead(302, { ...headers, Location: "/" + path.relative(root, first).split(path.sep).join("/") }).end();
   }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  // Media (video slides): byte ranges, or the browser cannot seek in them (currentTime snaps back to 0)
+  const media = { ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" }[path.extname(file).toLowerCase()];
+  if (media && fs.existsSync(file)) {
+    const size = fs.statSync(file).size;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+    if (!m) {
+      res.writeHead(200, { ...headers, "Content-Type": media, "Content-Length": size, "Accept-Ranges": "bytes" });
+      return fs.createReadStream(file).pipe(res);
+    }
+    let start = m[1] === "" ? size - Number(m[2]) : Number(m[1]);
+    let end = m[1] !== "" && m[2] !== "" ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (m[1] === "") start = Math.max(0, start);
+    if (start > end || start >= size) return res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` }).end();
+    res.writeHead(206, { ...headers, "Content-Type": media, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${size}` });
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
   fs.readFile(file, (err, data) => {
     if (err) return res.writeHead(404, headers).end("Not found");
     res.writeHead(200, {

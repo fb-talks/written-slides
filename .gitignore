@@ -59,4 +59,11 @@ docs/*/teaser/work/
 docs/*/teaser/**/*.mp4
 docs/*/teaser/**/*.wav
 docs/*/teaser/**/*.mp3
+docs/*/teaser-*/out/
+docs/*/teaser-*/scenes/
+docs/*/teaser-*/scenes916/
+docs/*/teaser-*/check916/
+docs/*/teaser-*/check/
+docs/*/teaser-*/**/*.mp4
 docs/_teaser-kit/.venv/
+docs/*/videos/*.screenflow/

@@ -459,6 +459,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 ⏸ 8.5s
 > E se il numero restasse alto? Lo rimandiamo a Gemini, e il loop si chiude da solo.
 
+### 10a1 · Video: Gemini riscrive, Jev conferma
+
+🎬 **ANIMAZIONE**: [`slides/10a1-video-riscrive.html`](./slides/10a1-video-riscrive.html). Video a tutto schermo della demo `/2-jev-and-gemini/demo1` (`videos/1-LLM-rewrites-JevConfirm.mp4`, 20 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
+
 ### 10b · Gemini risponde, Jev valuta
 
 🎬 **ANIMAZIONE**: [`slides/10b-risponde.html`](./slides/10b-risponde.html). In alto il flusso da sinistra a destra: messaggio del cliente → Gemini scrive → Jev valuta → verdetto "hold it". Sotto, a sinistra le domande per Jev (una choice e uno score), a destra le due chiamate di `/2-jev-and-gemini/demo2`. Dura 18 s.
@@ -472,6 +479,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 ⏸ 4.0s
 > Prima che parta, Jev la controlla con due domande: la risposta affronta davvero il problema? Una **choice**. E come tratta il cliente? Uno **score** su quattro livelli.
 > Qui la risposta è generica e scortese: "generic", e tono 2.74 su 3. Non si manda.
+
+### 10b1 · Video: Gemini risponde, Jev valuta
+
+🎬 **ANIMAZIONE**: [`slides/10b1-video-risponde.html`](./slides/10b1-video-risponde.html). Video a tutto schermo della demo (`videos/2.LLM Replies - Jev Evaluates.mp4`, 15 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
 
 ### 10c · Gemini propone, Jev sceglie
 
@@ -489,6 +503,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 ⏸ 6.9s
 > Alla fine il nostro codice tiene quella con il punteggio più alto.
 
+### 10c1 · Video: Gemini propone, Jev sceglie
+
+🎬 **ANIMAZIONE**: [`slides/10c1-video-propone.html`](./slides/10c1-video-propone.html). Video a tutto schermo della demo (`videos/3.LLMPropose- JevPicks.mp4`, 16 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
+
 ### 10d · Email to Data: Jev fa da guardia, Gemini estrae
 
 🎬 **ANIMAZIONE**: [`slides/10d-email.html`](./slides/10d-email.html). Orizzontale. Email → Jev controlla (1.00) → "P > 0.50?" → sì: bloccata. Il ramo "no" (Gemini estrae → JSON) resta attenuato. Dura 18 s.
@@ -505,6 +526,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 ⏸ 7.6s
 > Altrimenti processiamo la mail tramite un LLM e gli facciamo estrarre i dati.
 
+### 10d1 · Video: Email to Data
+
+🎬 **ANIMAZIONE**: [`slides/10d1-video-email.html`](./slides/10d1-video-email.html). Video a tutto schermo della demo (`videos/04. Email To Data.mp4`, 17 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
+
 ### 10e · Jev contro Gemini su 20 siti
 
 🎬 **ANIMAZIONE**: [`slides/10e-siti.html`](./slides/10e-siti.html). Verticale. URL → scraping una volta → Decision Model e LLM classificano lo stesso testo in parallelo → confronto di tempi e accordo. Dura 18 s.
@@ -512,6 +540,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎙️ **VOCE**:
 > Un confronto onesto: venti home page, lette una volta sola. Jev e Gemini ricevono lo stesso testo e le stesse tre domande: tipo di sito, settore, quanto è commerciale.
 > Partono insieme, ognuno con il suo cronometro: chi è più veloce, e quanto sono d'accordo?
+
+### 10e1 · Video: Jev contro Gemini su 20 siti
+
+🎬 **ANIMAZIONE**: [`slides/10e1-video-siti.html`](./slides/10e1-video-siti.html). Video a tutto schermo della demo (`videos/5. DM vs LLM on 20 websites.mp4`, 34 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
 
 ### 10f · Valutazione di un CSV: Jev contro Gemini
 
@@ -528,6 +563,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎙️ **VOCE**:
 > Ultimo esempio: una casella di supporto. Molti messaggi sono semplici: dov'è il mio ordine, come cambio la password.
 > Jev classifica ogni messaggio in circa tre decimi di secondo. Se l'intento è semplice e Jev è abbastanza sicuro, risponde un template: zero token. Tutto il resto va a Gemini.
+
+### 10g1 · Video: Smart router
+
+🎬 **ANIMAZIONE**: [`slides/10g1-video-router.html`](./slides/10g1-video-router.html). Video a tutto schermo della demo (`videos/7. Smart Router.mp4`, 19 s).
+
+🎙️ **VOCE**:
+> Vediamolo dal vivo.
 
 ---
 

@@ -14,6 +14,7 @@
 //   Slides with stops show one square per step, bottom right: pink = on screen, grey = still to come
 //   P = open the speaker notes in their own window (e.g. a second monitor), kept in sync with the slides
 //   F = full screen (also the button bottom right)
+//   A <video> inside .frame follows the slide's clock, with a player bar (play / pause, draggable progress, rewind at the end)
 //   D = drawing toolbar over the slide: pen, ellipse, spotlight, arrow (see draw.js)
 //   O (or the toolbar's gear → Export, or ⋮ in the notes → Export) = Export: this slide (copy image, PNG) or all
 //   of them (PDF, PNGs), at their last frame, with or without notes, into _export/ or a folder you choose
@@ -219,7 +220,7 @@ const dockRight = Object.assign(document.createElement("div"), { className: "doc
 // In the notes window only: put the notes back into the slides window (and close this one)
 const notesBack = Object.assign(document.createElement("button"), { className: "notes-back", textContent: "⇲ Back to the slides window" });
 notesBack.title = "Close this window and open the notes in the slides window";
-// Full screen (F): the window, on and off. Top right of the slide area, right of the drawing button
+// Full screen (F): the window, on and off. Top right of the slide area, above the drawing toolbar
 const fullscreen = Object.assign(document.createElement("button"), { className: "fullscreen", title: "Full screen (F)" });
 fullscreen.setAttribute("aria-label", "Full screen");
 const FS_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
@@ -1307,6 +1308,98 @@ const watch = () => {
   requestAnimationFrame(watch);
 };
 requestAnimationFrame(watch);
+
+// ---------- Video slides: a <video> inside .frame follows the slide's clock ----------
+// The slide's timeline is the master (Space, R, stops, #t=… and the exporter all drive it); the video seeks to the
+// same time and plays / pauses with it. Set --loop so that 94% falls on the video's end (e.g. a 19.6 s video → 21s).
+// A player bar (bottom centre, outside .frame) adds play / pause, a draggable progress bar and, once ended, rewind;
+// a click on the video plays / pauses it too.
+const video = frame.querySelector("video");
+if (video) {
+  video.playsInline = true;
+  video.preload = "auto";
+  // Chrome may refuse autoplay with sound on a fresh page: then it starts muted, and the first click or key turns it on
+  const playVideo = () => video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  const unmute = () => { video.muted = false; };
+  addEventListener("pointerdown", unmute, { capture: true });
+  addEventListener("keydown", unmute, { capture: true });
+  const slideRunning = () => once().some((a) => a.playState === "running");
+  const syncVideo = () => {
+    if (video.readyState >= 1) {
+      const t = Math.min(now() / 1000, video.duration || Infinity);
+      if (Math.abs(video.currentTime - t) > 0.3) video.currentTime = t;
+      const on = slideRunning() && t < video.duration;
+      if (on && video.paused) playVideo();
+      else if (!on && !video.paused) video.pause();
+    }
+    requestAnimationFrame(syncVideo);
+  };
+  requestAnimationFrame(syncVideo);
+
+  if (!still && !presenter) {
+    const bar = Object.assign(document.createElement("div"), { className: "vbar" });
+    bar.innerHTML = '<button type="button" class="vbar-play" aria-label="Play / pause"></button>'
+      + '<input type="range" min="0" step="0.05" value="0" aria-label="Video position">'
+      + '<span class="vbar-time"></span>';
+    document.body.append(bar);
+    const btn = bar.querySelector("button");
+    const range = bar.querySelector("input");
+    const time = bar.querySelector(".vbar-time");
+    const ICONS = {
+      play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+      rewind: '<svg viewBox="0 0 24 24"><path d="M12 5V1.5L7 6l5 4.5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',
+    };
+    const endS = () => Math.min(video.duration || Infinity, (END * loop) / 1000);
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    // Seek the slide (and so the video) without changing whether it plays
+    const seekTo = (s) => {
+      const playing = slideRunning();
+      seek(s * 1000, once());
+      ended = false;
+      held = false;
+      nextStop = stops.filter((x) => x * loop <= s * 1000 + 1).length;
+      if (playing) once().forEach((a) => a.play());
+    };
+    let dragging = false;
+    let wasPlaying = false;
+    range.addEventListener("pointerdown", () => { dragging = true; wasPlaying = slideRunning(); once().forEach((a) => a.pause()); });
+    range.addEventListener("input", () => seekTo(Number(range.value)));
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      range.blur();
+      if (wasPlaying && Number(range.value) < endS()) once().forEach((a) => a.play());
+    };
+    addEventListener("pointerup", release);
+    range.addEventListener("change", release);
+    const toggle = () => {
+      if (ended) restart();
+      else if (slideRunning()) once().forEach((a) => a.pause());
+      else if (held) proceed();
+      else once().forEach((a) => a.play());
+    };
+    btn.addEventListener("click", () => { btn.blur(); toggle(); });
+    // A click on the video plays / pauses it too (with a drawing tool on, the drawing layer takes the clicks instead)
+    video.style.cursor = "pointer";
+    video.addEventListener("click", toggle);
+    let shown = "";
+    const follow = () => {
+      const max = endS();
+      if (Number.isFinite(max)) {
+        range.max = max;
+        const t = Math.min(max, now() / 1000);
+        if (!dragging) range.value = t;
+        range.style.setProperty("--p", `${(t / max) * 100}%`);
+        time.textContent = `${mmss(t)} / ${mmss(max)}`;
+      }
+      const state = ended ? "rewind" : slideRunning() ? "pause" : "play";
+      if (state !== shown) { btn.innerHTML = ICONS[state]; btn.title = { play: "Play", pause: "Pause", rewind: "Rewind" }[state]; shown = state; }
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+  }
+}
 
 // The slides window announces its slide on every load and the notes window follows it; a notes window
 // that has just opened asks which slide is on screen. Keys pressed in the notes window drive the slides.

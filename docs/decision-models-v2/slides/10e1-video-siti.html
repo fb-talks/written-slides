@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10e1 · Demo video: DM vs LLM on 20 websites</title>
+<link rel="stylesheet" href="_shared/anim.css">
+<!--
+  Full-screen video for "10e1 · Video: Jev contro Gemini su 20 siti" in the video script
+  (docs/decision-models-v2/01-intro-jev-video-script.md): the screen recording of the demo,
+  ../videos/5. DM vs LLM on 20 websites.mp4 (1920×1080, 33.8 s).
+  The engine (docs/_engine/anim.js) keeps the video on the slide's clock and adds the player bar
+  (play / pause, draggable progress, rewind at the end); Space and R work as on every slide.
+  --loop is 36s so that 94% (where playback stops) ≈ the end of the video.
+-->
+<style>
+  :root { --loop: 36s; }
+
+  .stage { position: absolute; inset: 0; animation-name: stage; }
+
+  /* ---------- Timeline (36s loop) ----------
+     0–2%    fade in, the video starts at 0
+     0–93.8% the video plays (33.8 s)
+     94%     final frame = last frame of the video (playback stops here)        96–100% fade out */
+  @keyframes stage { 0% { opacity: 0 } 2%, 96% { opacity: 1 } 100% { opacity: 0 } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <video class="video-full" src="../videos/5.%20DM%20vs%20LLM%20on%2020%20websites.mp4"></video>
+  </div>
+</div>
+<script src="_shared/anim.js"></script>
+</body>
+</html>

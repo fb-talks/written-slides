@@ -350,6 +350,33 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 /* H toggles .bare on <html>: no on-screen controls, e.g. while recording */
 .bare .dock, .bare .notes, .bare .slide-menu { display: none; }
 
+/* Video slides (a <video> in .frame): player bar bottom centre, outside .frame — play / pause / rewind, draggable progress */
+.vbar {
+  position: fixed; left: 50%; bottom: calc(20px + var(--notes-h, 0px)); z-index: 50; transform: translateX(calc(-50% - var(--notes-w, 0px) / 2));
+  display: flex; align-items: center; gap: 14px; width: min(760px, 52vw); padding: 8px 16px 8px 8px; border-radius: 999px;
+  background: rgba(255,255,255,.9); border: 1px solid #e3e7ef; box-shadow: 0 4px 18px rgba(0,0,0,.12);
+}
+.vbar-play {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--pink); color: #fff; cursor: pointer;
+}
+.vbar-play svg { width: 20px; height: 20px; fill: currentColor; }
+.vbar input {
+  flex: 1; height: 6px; margin: 0; border-radius: 3px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  background: linear-gradient(to right, var(--pink) var(--p, 0%), #e3e7ef var(--p, 0%));
+}
+.vbar input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--pink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--pink); }
+.vbar input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--pink); border: 2px solid #fff; }
+.vbar-time { flex: none; min-width: 84px; font: 500 14px/1 var(--mono); color: #6b7280; text-align: right; }
+.bare .vbar, .still .vbar { display: none; }
+/* With the drawing toolbar at the bottom centre, the player bar sits above it */
+.draw-bottom .vbar { bottom: calc(80px + var(--notes-h, 0px)); }
+/* The video of a video slide: 16:9, centred, rounded, with room above and below for the player bar (and the drawing toolbar) */
+.video-full {
+  position: absolute; left: 50%; top: 40px; height: 880px; aspect-ratio: 16 / 9; transform: translateX(-50%);
+  border-radius: 24px; background: #000; object-fit: cover; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45);
+}
+
 /* ---------- Drawing toolbar (draw.js, D) ---------- */
 /* Layer over the whole window, outside .frame (not paused with it), so drawings can go past the slide edges.
    The stage inside is 1920×1080, placed and scaled like .frame by draw.js; shapes overflow it freely. */
@@ -391,10 +418,10 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .draw-spot.resizing .draw-spot-ring { box-shadow: 0 0 0 4px rgba(255,255,255,.95), 0 0 0 9000px rgba(15,18,30,.6); }
 @keyframes draw-fade { from { opacity: 0; } }
 
-/* Toolbar, top right (next to the notes on the right, or the window edge); the launcher button takes its place
-   when it is closed. With "Toolbar at the bottom" (‹ menu): a row at the bottom center of the slide area. */
-.draw-bar, .draw-launcher { position: fixed; right: calc(64px + var(--notes-w, 0px)); top: 24px; z-index: 55; }
-/* Full screen (F): top right corner, right of the drawing button, same look */
+/* Toolbar, top right, under the full-screen button (next to the notes on the right, or the window edge); the launcher
+   button takes its place when it is closed. With "Toolbar at the bottom" (‹ menu): a row at the bottom center of the slide area. */
+.draw-bar, .draw-launcher { position: fixed; right: calc(16px + var(--notes-w, 0px)); top: 74px; z-index: 55; }
+/* Full screen (F): top right corner, above the drawing toolbar, same look */
 .fullscreen {
   position: fixed; right: calc(16px + var(--notes-w, 0px)); top: 24px; z-index: 55; width: 40px; height: 40px; padding: 0;
   display: grid; place-items: center; border-radius: 10px; cursor: pointer; color: #6b7280;
@@ -411,7 +438,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .draw-bottom .draw-top { order: 99; width: auto; align-self: flex-start; margin: -4px -4px 0 2px; }
 .draw-bottom .draw-palette { flex-direction: row; }
 .draw-bar {
-  display: none; flex-direction: column; align-items: center; gap: 2px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 8px;
+  display: none; flex-direction: column; align-items: center; gap: 2px; max-height: calc(100vh - 84px); overflow-y: auto; padding: 8px;
   border-radius: 16px; background: rgba(255,255,255,.95); border: 1px solid #e3e7ef; box-shadow: 0 16px 40px -20px rgba(0,0,0,.45);
 }
 .draw-open .draw-bar { display: flex; }
@@ -445,7 +472,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 /* H (recording): no toolbar, but D, B/E/S/A, 1–5, Z, T, Esc, Delete and the last tool still work */
 .bare .draw-bar, .bare .draw-launcher { display: none; }
 @media (max-width: 900px), (max-height: 500px) {
-  .draw-bar, .draw-launcher { right: 44px; }
+  .draw-bar, .draw-launcher { right: 8px; top: 62px; }
   .fullscreen { right: 8px; width: 30px; height: 30px; }
   .draw-bar { padding: 4px; }
   .draw-bar button, .draw-launcher { width: 30px; height: 30px; }
