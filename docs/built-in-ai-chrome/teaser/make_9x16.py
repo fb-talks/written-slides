@@ -22,6 +22,9 @@ body{width:1080px;height:1920px}
 /* s2 aha */
 #s2card{left:60px!important;top:300px!important;width:960px!important;height:600px!important;padding:50px 56px!important}
 #s2>.abs:last-child{left:70px!important;top:1010px!important;width:940px!important}
+/* s0 course title: logo on top, the title below */
+#s0logo{left:190px!important;top:300px!important}
+#s0>.abs:last-child{left:110px!important;top:1120px!important;width:900px!important}
 /* s3 title */
 #s3t1,#s3t2{font-size:150px!important}
 #s3sub{font-size:36px!important}

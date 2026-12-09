@@ -24,7 +24,7 @@ docs/                          everything that is not code, one folder per talk
 app/                           the Next.js demo app (one app, deployed on Vercel)
   page.tsx, talks.ts           start page: pick a talk
   dm/                          /dm: demos of the decision-models talk (/dm/1-jev/demo1…)
-  built-in-ai/                 /built-in-ai: demos of the built-in-ai-chrome talk (demo1…demo16)
+  built-in-ai/                 /built-in-ai: demos of the built-in-ai-chrome talk (demo1…demo18)
   _components/, layout.tsx     shared by every demo
 lib/                           server helpers shared by the demos (keys, Gemini)
 .github/                       GitHub Pages: pages/build.mjs + workflows/pages.yml

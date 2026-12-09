@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<!-- Teaser "Casi d'uso" · Built-in AI in Chrome. Storyboard: storyboard.md. Same look and music as ../teaser/teaser.html.
+     The whole video is this page: window.seek(t) draws the frame at time t; ../../_teaser-kit/scripts/render_all.py renders it. -->
+<link rel="stylesheet" href="../../_teaser-kit/fonts/fonts.css">
+<style>
+@font-face{font-family:'Indie Flower';src:url(fonts/indie-flower-v22-latin-regular.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--mg:#2bb8e6;--mg2:#8fd8f2;--vi:#7fd98a;--bg:#07070b}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:'Inter Display','Inter',sans-serif;color:#fff;position:relative}
+.abs{position:absolute}
+.scene{position:absolute;inset:0;display:none;transform-origin:50% 50%}
+.grad{background:linear-gradient(90deg,#e8663a,#ffd84d 17%,#7fd98a 33%,#2bb8e6 50%,#7fd98a 67%,#ffd84d 83%,#e8663a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.kicker{font-family:'Fira Sans';font-weight:500;letter-spacing:.32em;font-size:22px;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.w{display:inline-block;will-change:transform}
+.mask{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .02em .12em}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);font-size:26px;font-weight:500}
+.mono{font-family:'DejaVu Sans Mono',ui-monospace,Menlo,monospace}
+#grain{position:absolute;inset:-100px;background:url(../../_teaser-kit/assets/grain.png);opacity:.5;pointer-events:none;mix-blend-mode:overlay}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75));pointer-events:none}
+#grid{position:absolute;inset:-200px;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:80px 80px}
+#gridmask{position:absolute;inset:0;-webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);overflow:hidden}
+#wipe{position:absolute;top:-200px;height:1480px;width:2700px;background:linear-gradient(90deg,#e8663a,#ffd84d 35%,#7fd98a 65%,#2bb8e6);transform:skewX(-14deg);display:none}
+#wipe2{position:absolute;top:-200px;height:1480px;width:300px;background:#fff;transform:skewX(-14deg);display:none;opacity:.9}
+
+/* ---------- the use-case scenes: an app on the left, the label top-right, the caption on the right ---------- */
+.label{position:absolute;right:90px;top:64px;display:inline-flex;align-items:center;gap:18px;padding:16px 30px;border-radius:18px;background:rgba(10,10,16,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.4);font-size:44px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.label b{color:var(--mg);font-family:'DejaVu Sans Mono';font-weight:400;font-size:36px}
+.side{position:absolute;left:1360px;top:250px;width:480px}
+.cap{font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1.02}
+.cap .dim{color:rgba(255,255,255,.55)}
+.apis{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:54px}
+.api{display:inline-flex;align-items:center;gap:14px;padding:12px 22px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-family:'DejaVu Sans Mono';font-size:28px;color:rgba(255,255,255,.75)}
+.api i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25)}
+.api.on{border-color:#2bb8e6;color:#fff;background:rgba(43,184,230,.12);box-shadow:0 0 30px rgba(43,184,230,.35)}
+.api.on i{background:#7fd98a;box-shadow:0 0 14px #7fd98a}
+
+.app{position:absolute;left:110px;top:170px;width:1180px;height:780px;border-radius:24px;overflow:hidden;background:#101119;font-family:'Inter';color:#e8e8ee;box-shadow:0 60px 160px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12),0 0 120px rgba(43,184,230,.16)}
+.bar{height:56px;background:#181a24;display:flex;align-items:center;padding:0 22px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);font-size:19px;color:rgba(255,255,255,.6)}
+.bar span.d{width:14px;height:14px;border-radius:50%}
+.bar .t{margin-left:22px;font-weight:600;color:rgba(255,255,255,.8)}
+.cursor{position:absolute;width:34px;height:40px;z-index:50;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.ring{position:absolute;width:70px;height:70px;border-radius:50%;border:3px solid #fff;z-index:49;opacity:0}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;font-size:20px;font-weight:600}
+.caret{display:inline-block;width:3px;height:1em;vertical-align:-.12em;background:#a78bfa;margin-left:2px}
+.err{text-decoration:underline wavy #ef4444;text-decoration-thickness:3px;text-underline-offset:6px;background:rgba(239,68,68,.15);border-radius:4px}
+.fix{background:rgba(16,185,129,.22);color:#6ee7b7;border-radius:4px}
+.bub{max-width:82%;padding:14px 20px;border-radius:22px;font-size:21px;line-height:1.4}
+.dots i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;margin-right:6px}
+</style></head><body>
+
+<div id="bgwrap" class="abs" style="inset:0">
+  <div class="glow" id="g1"></div><div class="glow" id="g2"></div><div class="glow" id="g3"></div>
+  <div id="gridmask"><div id="grid"></div></div>
+</div>
+
+<!-- S0 COURSE TITLE: hand-drawn Chrome logo (as the course cover) + "Video corso su" + Built-In AI -->
+<div class="scene" id="s0">
+  <svg id="s0logo" class="abs" style="left:200px;top:190px;overflow:visible" width="700" height="700" viewBox="-350 -350 700 700"></svg>
+  <div class="abs" style="left:1000px;top:345px;width:840px">
+    <div id="s0k" class="kicker" style="font-size:36px;letter-spacing:.3em;color:rgba(255,255,255,.8)">Video corso su</div>
+    <div id="s0t" style="position:relative;margin-top:10px;font-family:'Indie Flower';font-size:190px;line-height:1.15;white-space:nowrap">Built-In AI</div>
+    <svg id="s0u" width="700" height="60" viewBox="0 0 700 60" style="display:block;margin-top:-28px;overflow:visible"><path id="s0up" d="M6 34 C 140 18, 300 14, 470 20 S 640 30, 690 18" fill="none" stroke="#ffc400" stroke-width="12" stroke-linecap="round"/></svg>
+    <div id="s0s" style="margin-top:34px;font-size:40px;font-weight:600;color:rgba(255,255,255,.75)">Gemini Nano e le API AI del browser</div>
+  </div>
+</div>
+
+<!-- S1 HOOK -->
+<div class="scene" id="s1">
+  <div class="abs" style="left:160px;top:250px;width:1600px">
+    <div id="s1k" class="mono" style="height:44px;font-size:34px;color:rgba(255,255,255,.7)"></div>
+    <div id="s1l1" style="font-size:132px;font-weight:800;letter-spacing:-.05em;line-height:1.02;margin-top:56px"></div>
+    <div id="s1l2" style="font-size:132px;font-weight:800;letter-spacing:-.05em;line-height:1.02;margin-top:14px;white-space:nowrap"></div>
+    <div id="s1pills" style="display:flex;gap:20px;margin-top:64px">
+      <span class="pill"><span style="width:10px;height:10px;border-radius:50%;background:#2bb8e6;box-shadow:0 0 16px #2bb8e6"></span>5 casi d'uso</span>
+      <span class="pill"><span style="width:10px;height:10px;border-radius:50%;background:#7fd98a;box-shadow:0 0 16px #7fd98a"></span>Gemini Nano · on-device</span>
+      <span class="pill"><span style="width:10px;height:10px;border-radius:50%;background:#ffd84d;box-shadow:0 0 16px #ffd84d"></span>0 server</span>
+    </div>
+  </div>
+</div>
+
+<!-- S2 CRM -->
+<div class="scene" id="s2">
+  <div class="app" id="a2">
+    <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="t">Helpdesk · Ticket #4821</span><span style="flex:1"></span><span id="s2status" class="btn" style="font-size:17px;padding:6px 16px;background:rgba(239,68,68,.15);color:#fca5a5">● Open</span></div>
+    <div style="display:grid;grid-template-columns:400px 1fr;height:724px">
+      <!-- the customer -->
+      <div style="border-right:1px solid rgba(255,255,255,.06);padding:30px 28px;background:#0d0e15">
+        <div style="font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:600">Customer</div>
+        <div style="display:flex;gap:16px;align-items:center;margin-top:20px">
+          <div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ef4444);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px">MR</div>
+          <div><div style="font-weight:700;font-size:23px">Mark Rossi</div><div style="font-size:17px;color:rgba(255,255,255,.45)">2 hours ago · email</div></div>
+        </div>
+        <div style="margin-top:26px;padding:22px;border-radius:18px;background:#1a1b26;border:1px solid rgba(255,255,255,.07);font-size:22px;line-height:1.45">I was charged <b>twice</b> for order 4821 and nobody answers my emails!!</div>
+        <span class="btn" style="margin-top:18px;font-size:17px;padding:6px 14px;background:rgba(239,68,68,.12);color:#fca5a5">😠 angry</span>
+      </div>
+      <!-- the reply editor -->
+      <div style="padding:26px 32px;position:relative">
+        <div style="display:flex;align-items:center;gap:10px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.07)">
+          <b style="font-size:21px;width:36px;text-align:center">B</b><i style="font-size:21px;width:36px;text-align:center;font-family:serif">I</i><u style="font-size:21px;width:36px;text-align:center">U</u>
+          <span style="flex:1"></span>
+          <span id="bW" class="btn" style="color:#fff;background:linear-gradient(90deg,#4f46e5,#7c3aed,#c026d3)">✨ Writer</span>
+        </div>
+        <div style="display:flex;gap:10px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+          <span id="bR" class="btn" style="font-size:18px;border:1px solid rgba(167,139,250,.35);color:#ddd6fe">🪄 Rewrite…</span>
+          <span id="bP" class="btn" style="font-size:18px;border:1px solid rgba(167,139,250,.35);color:#ddd6fe">✓ Proofread</span>
+          <span style="flex:1"></span>
+          <span class="btn" style="font-size:16px;border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7)">● English 99%</span>
+        </div>
+        <div id="s2txt" style="margin-top:26px;font-size:27px;line-height:1.55;min-height:300px"></div>
+        <div id="s2pop" class="abs" style="left:32px;top:150px;width:520px;padding:22px 24px;border-radius:18px;background:#1c1d2a;border:1px solid rgba(167,139,250,.4);box-shadow:0 30px 70px rgba(0,0,0,.6);font-size:19px;opacity:0">
+          <div id="s2popt" style="font-weight:700;font-size:21px"></div>
+          <div id="s2popb" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+        <div class="abs" style="right:32px;bottom:30px"><span id="bS" class="btn" style="font-size:21px;padding:12px 26px;background:#10b981;color:#04130d">Send ➤</span></div>
+      </div>
+    </div>
+    <svg class="cursor" id="c2" viewBox="0 0 24 28"><path d="M2 2 L2 22 L7.5 17 L11 25 L14.5 23.5 L11 15.8 L18 15.8 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <div class="ring" id="r2"></div>
+  </div>
+  <div class="label" id="l2"><b>01</b>CRM</div>
+  <div class="side" id="d2"><div class="cap" id="cap2"></div><div class="apis" id="api2"></div></div>
+</div>
+
+<!-- S3 REAL ESTATE CHATBOT -->
+<div class="scene" id="s3">
+  <div class="app" id="a3" style="background:#0e1013">
+    <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="t">navigli-homes.example / NV-2417</span></div>
+    <div style="display:grid;grid-template-columns:660px 1fr;height:724px">
+      <div style="padding:26px 30px;position:relative">
+        <div id="s3img" style="height:300px;border-radius:18px;overflow:hidden"></div>
+        <div style="margin-top:22px;font-size:15px;letter-spacing:.16em;color:#2dd4bf;font-weight:700">FOR SALE · NAVIGLI, MILAN</div>
+        <div style="font-size:31px;font-weight:700;letter-spacing:-.02em;margin-top:6px">Bright two-bedroom apartment</div>
+        <div style="font-size:40px;font-weight:800;margin-top:12px">€585,000</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:20px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.08)">
+          <div style="background:#15171c;padding:12px 16px"><div style="font-size:14px;color:#888">Area</div><b style="font-size:21px">98 m²</b></div>
+          <div style="background:#15171c;padding:12px 16px"><div style="font-size:14px;color:#888">Bedrooms</div><b style="font-size:21px">2</b></div>
+          <div style="background:#15171c;padding:12px 16px"><div style="font-size:14px;color:#888">Floor</div><b style="font-size:21px">5th · lift</b></div>
+        </div>
+        <!-- what the assistant knows and the page doesn't show -->
+        <div id="s3sys" class="abs mono" style="left:30px;top:250px;width:600px;padding:22px 24px;border-radius:16px;background:rgba(8,10,12,.96);border:1px dashed #2dd4bf;box-shadow:0 30px 80px rgba(0,0,0,.7);font-size:17px;line-height:1.7;color:rgba(255,255,255,.65);opacity:0">
+          <div style="color:#5eead4;font-weight:700;margin-bottom:8px">initialPrompts · system</div>
+          <div>AGENCY: Navigli Homes, Via Vigevano 12</div>
+          <div>Hours: Mon-Fri 9-19, Sat 10-13</div>
+          <div id="s3fact" style="border-radius:6px;padding:0 6px;margin:0 -6px">Condo fees: ~210 €/month, heating incl.</div>
+          <div>Parking: garage in Via Valenza</div>
+          <div>Metro: M2 Porta Genova, 6 min</div>
+        </div>
+      </div>
+      <div style="border-left:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;background:#0b0c0f">
+        <div style="display:flex;gap:14px;align-items:center;padding:18px 20px;background:linear-gradient(135deg,#0d9488,#047857)">
+          <div style="width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px">N</div>
+          <div><div style="font-weight:700;font-size:21px">Nina · Navigli Homes</div><div id="s3st" style="font-size:16px;color:rgba(255,255,255,.8)">Virtual assistant · on-device AI</div></div>
+        </div>
+        <div id="s3msgs" style="flex:1;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;overflow:hidden"></div>
+        <div style="padding:16px 18px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:12px;align-items:center">
+          <div id="s3in" style="flex:1;height:52px;border-radius:26px;border:1px solid rgba(255,255,255,.15);padding:0 20px;display:flex;align-items:center;font-size:20px;color:rgba(255,255,255,.4)">Write a message…</div>
+          <div style="width:48px;height:48px;border-radius:50%;background:#0d9488;display:flex;align-items:center;justify-content:center;font-size:22px">➤</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <svg id="s3arrow" class="abs" style="left:0;top:0;pointer-events:none" width="1920" height="1080"><path id="s3path" d="M786 800 C 740 800, 770 608, 728 608" fill="none" stroke="#2dd4bf" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round"/></svg>
+  <div class="label" id="l3"><b>02</b>Real estate</div>
+  <div class="side" id="d3"><div class="cap" id="cap3"></div><div class="apis" id="api3"></div></div>
+</div>
+
+<!-- S4 MULTILINGUAL INBOX -->
+<div class="scene" id="s4">
+  <div class="app" id="a4">
+    <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="t">Support inbox · 3 new</span></div>
+    <div id="s4rows" style="padding:36px 40px;display:flex;flex-direction:column;gap:26px;perspective:1800px"></div>
+  </div>
+  <div class="label" id="l4"><b>03</b>Supporto</div>
+  <div class="side" id="d4"><div class="cap" id="cap4"></div><div class="apis" id="api4"></div></div>
+</div>
+
+<!-- S5 REVIEWS -->
+<div class="scene" id="s5">
+  <div class="app" id="a5" style="background:#0f1015">
+    <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="t">shop.example / aero-anc-headphones</span></div>
+    <div style="display:grid;grid-template-columns:430px 1fr;height:724px">
+      <div style="padding:34px 32px;border-right:1px solid rgba(255,255,255,.06)">
+        <div style="height:330px;border-radius:20px;background:radial-gradient(circle at 50% 40%,#2a2f45,#14161f);display:flex;align-items:center;justify-content:center">
+          <svg width="240" height="240" viewBox="0 0 120 120"><path d="M25 70 A35 35 0 0 1 95 70" fill="none" stroke="#e5e7eb" stroke-width="7" stroke-linecap="round"/><rect x="14" y="62" width="22" height="38" rx="9" fill="#2bb8e6"/><rect x="84" y="62" width="22" height="38" rx="9" fill="#2bb8e6"/><rect x="20" y="70" width="10" height="22" rx="4" fill="#0e7490"/><rect x="90" y="70" width="10" height="22" rx="4" fill="#0e7490"/></svg>
+        </div>
+        <div style="font-size:30px;font-weight:700;margin-top:24px;letter-spacing:-.02em">Aero ANC Headphones</div>
+        <div style="font-size:23px;margin-top:10px;color:#fbbf24">★★★★☆ <span style="color:rgba(255,255,255,.6);font-size:20px">4.3</span></div>
+        <div style="font-size:34px;font-weight:800;margin-top:14px">€199</div>
+        <div class="mono" style="margin-top:18px;font-size:19px;color:rgba(255,255,255,.55)"><span id="s5n">0</span> reviews</div>
+      </div>
+      <div style="position:relative;overflow:hidden">
+        <div id="s5list" class="abs" style="left:30px;right:30px;top:0"></div>
+        <div id="s5sum" class="abs" style="left:30px;right:30px;top:34px;padding:26px 30px;border-radius:20px;background:linear-gradient(160deg,rgba(43,184,230,.14),rgba(20,22,32,.95));border:1px solid rgba(43,184,230,.5);opacity:0">
+          <div style="font-size:16px;letter-spacing:.16em;color:#8fd8f2;font-weight:700">KEY POINTS · 214 REVIEWS</div>
+          <div id="s5pts" style="margin-top:14px;font-size:24px;line-height:1.55"></div>
+        </div>
+        <pre id="s5json" class="abs mono" style="left:30px;right:30px;top:392px;padding:24px 28px;border-radius:20px;background:#0a0b10;border:1px solid rgba(255,255,255,.1);font-size:21px;line-height:1.6;opacity:0"></pre>
+      </div>
+    </div>
+  </div>
+  <div class="label" id="l5"><b>04</b>E-commerce</div>
+  <div class="side" id="d5"><div class="cap" id="cap5"></div><div class="apis" id="api5"></div></div>
+</div>
+
+<!-- S6 PHOTO -> LISTING -->
+<div class="scene" id="s6">
+  <div class="app" id="a6" style="background:#111214">
+    <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="t">Sell your item</span></div>
+    <div style="display:grid;grid-template-columns:470px 1fr;gap:34px;padding:34px 36px;height:724px">
+      <div id="s6drop" style="position:relative;border-radius:22px;border:3px dashed rgba(255,255,255,.18);overflow:hidden;height:600px">
+        <div class="abs" style="inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;color:rgba(255,255,255,.35)">Drop a photo</div>
+        <div id="s6photo" class="abs" style="inset:0;background:linear-gradient(180deg,#e9dfd0,#d8cab4 70%,#b99d7b 70%)">
+          <svg class="abs" style="left:45px;top:110px" width="380" height="430" viewBox="0 0 190 215">
+            <rect x="35" y="20" width="120" height="105" rx="26" fill="#d9a23a"/><rect x="45" y="30" width="100" height="85" rx="20" fill="#e6b450"/>
+            <rect x="18" y="95" width="30" height="70" rx="12" fill="#8a5a33"/><rect x="142" y="95" width="30" height="70" rx="12" fill="#8a5a33"/>
+            <rect x="40" y="120" width="110" height="42" rx="14" fill="#e6b450"/>
+            <path d="M40 160 L30 210 M150 160 L160 210 M70 162 L66 205 M120 162 L124 205" stroke="#6b4426" stroke-width="7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div id="s6scan" class="abs" style="left:0;right:0;height:6px;background:#7fd98a;box-shadow:0 0 30px 10px rgba(127,217,138,.6);opacity:0"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:22px;padding-top:6px">
+        <div><div class="f-l" style="font-size:16px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.06em">TITLE</div><div id="f1" class="f-v" style="margin-top:8px;height:62px;border-radius:12px;border:1px solid rgba(255,255,255,.14);padding:0 18px;display:flex;align-items:center;font-size:25px;font-weight:600"></div></div>
+        <div><div style="font-size:16px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.06em">CATEGORY</div><div id="f2" style="margin-top:8px;height:62px;border-radius:12px;border:1px solid rgba(255,255,255,.14);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:21px"></div></div>
+        <div><div style="font-size:16px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.06em">CONDITION</div><div id="f3" style="margin-top:8px;height:62px;border-radius:12px;border:1px solid rgba(255,255,255,.14);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:21px"></div></div>
+        <div><div style="font-size:16px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.06em">DESCRIPTION</div><div id="f4" style="margin-top:8px;height:170px;border-radius:12px;border:1px solid rgba(255,255,255,.14);padding:16px 18px;font-size:22px;line-height:1.5;color:rgba(255,255,255,.85)"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="label" id="l6"><b>05</b>Marketplace</div>
+  <div class="side" id="d6"><div class="cap" id="cap6"></div><div class="apis" id="api6"></div></div>
+</div>
+
+<!-- S7 OFFLINE -->
+<div class="scene" id="s7">
+  <div id="s7cards" class="abs" style="left:150px;right:150px;top:120px;display:grid;grid-template-columns:repeat(5,1fr);gap:24px"></div>
+  <div id="s7wifi" class="abs" style="left:150px;top:400px;display:flex;align-items:center;gap:18px;font-size:30px;font-weight:600">
+    <svg width="58" height="48" viewBox="0 0 58 48"><g fill="none" stroke-linecap="round" stroke-width="5" id="s7wg" stroke="#7fd98a"><path d="M4 16 A36 36 0 0 1 54 16"/><path d="M12 25 A24 24 0 0 1 46 25"/><path d="M20 34 A12 12 0 0 1 38 34"/></g><circle cx="29" cy="42" r="4" id="s7wd" fill="#7fd98a"/><line id="s7slash" x1="8" y1="4" x2="50" y2="46" stroke="#e8663a" stroke-width="6" stroke-linecap="round"/></svg>
+    <span id="s7wt">Wi-Fi</span>
+  </div>
+  <div id="s7h" class="abs" style="left:150px;top:490px;font-size:110px;font-weight:800;letter-spacing:-.05em;line-height:1.02"><div id="s7h1"></div><div id="s7h2"></div></div>
+  <div id="s7stats" class="abs" style="left:150px;top:800px;display:flex;gap:90px"></div>
+</div>
+
+<!-- S8 LOGO + CTA -->
+<div class="scene" id="s8">
+  <div id="s8logo" class="abs" style="left:0;top:0;width:1920px;height:1080px">
+    <div id="s8burst" class="abs"></div>
+    <div id="s8wm" class="abs" style="left:470px;top:260px;width:686px;height:289px">
+      <img id="s8learn" src="../../_teaser-kit/assets/learn.png" class="abs" style="left:0;top:0;width:100%">
+      <img id="s8doing" src="../../_teaser-kit/assets/doing.png" class="abs" style="left:0;top:0;width:100%">
+      <img id="s8by" src="../../_teaser-kit/assets/by.png" class="abs" style="left:0;top:0;width:100%;transform-origin:85% 20%">
+    </div>
+    <div id="s8m" class="abs" style="left:1225px;top:210px;width:290px;height:381px;transform-origin:50% 100%">
+      <img src="../../_teaser-kit/assets/mascot.png" style="width:100%;display:block">
+    </div>
+    <div id="s8shadow" class="abs" style="left:1250px;top:585px;width:240px;height:26px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)"></div>
+    <div id="s8cta" class="abs" style="left:0;right:0;top:690px;display:flex;flex-direction:column;align-items:center;gap:26px">
+      <div id="s8c1" style="font-size:44px;font-weight:700;letter-spacing:-.02em">Built-in AI in Chrome <span style="color:rgba(255,255,255,.45);font-weight:500">· Gemini Nano e le API AI del browser</span></div>
+      <div id="s8c2" style="display:flex;gap:22px;align-items:center">
+        <span class="pill" style="font-size:30px;padding:16px 30px">▶ 16 demo pratiche</span><span class="pill" style="background:#ffc400;border-color:#ffc400;color:#111;font-weight:800;font-size:30px;padding:16px 30px">Disponibile su</span>
+        <span style="font-size:40px;font-weight:700;position:relative">learnbydo.ing<span id="s8ul" class="abs" style="left:0;bottom:-8px;height:5px;border-radius:5px;background:#ffc400"></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="wipe"></div><div id="wipe2"></div>
+<div id="vig"></div>
+<div id="grain"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,a,b)=>cl((t-a)/(b-a));
+const mix=(a,b,x)=>a+(b-a)*x;
+const eo3=x=>1-Math.pow(1-x,3);
+const eoX=x=>x>=1?1:1-Math.pow(2,-10*x);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eoB=x=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const eoEl=x=>x===0?0:x===1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*(2*Math.PI/3))+1;
+// a deterministic pseudo-random number in -1…1
+const hz=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return (x-Math.floor(x))*2-1};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+function words(el,txt,cls=''){el.innerHTML=txt.split(' ').map(w=>`<span class="mask"><span class="w ${cls}">${w}</span></span>`).join(' ');return [...el.querySelectorAll('.w')]}
+function wIn(arr,lt,start,stag,dur=.55,dy=110,ease=eoX){arr.forEach((w,i)=>{const x=ease(P(lt,start+i*stag,start+i*stag+dur));if(x>=.999){w.style.transform='none';w.style.opacity=1;return}w.style.transform=`translateY(${(1-x)*dy}%) rotate(${(1-x)*6}deg)`;w.style.opacity=x>0?1:0})}
+function zoomOut(el,lt,a,b){const x=eio(P(lt,a,b));if(x<=0)return;el.style.transform=`scale(${1+x*.35})`;el.style.filter=`blur(${x*14}px)`;el.style.opacity=1-x}
+function zoomIn(el,lt,d=.45){const x=eoX(P(lt,0,d));if(x<1){el.style.transform=`scale(${mix(.85,1,x)})`;el.style.filter=`blur(${(1-x)*12}px)`;el.style.opacity=x}}
+// streamed text: the first part of txt at progress x (by words, like a model writing)
+function streamed(txt,x){const ws=txt.split(' ');const n=Math.round(ws.length*cl(x));return ws.slice(0,n).join(' ')}
+
+// ---------- the shared parts of a use-case scene ----------
+// caption: [plain line, gradient line]; apis: names, lit one by one at the given times
+const USE={
+  s2:{cap:['Una risposta','al cliente.','*In tre clic.'],apis:['Writer','Proofreader','Rewriter'],on:[1.0,4.7,6.2]},
+  s3:{cap:['Sa anche ciò','che la pagina','*non dice.'],apis:['LanguageModel','initialPrompts'],on:[1.9,4.0]},
+  s4:{cap:['Ogni lingua,','*tradotta sul','*dispositivo.'],apis:['LanguageDetector','Translator'],on:[.9,1.4]},
+  s5:{cap:['214 recensioni.','*Un colpo','*d’occhio.'],apis:['Summarizer','Prompt API · JSON'],on:[2.5,4.3]},
+  s6:{cap:['Una foto','*diventa','*un annuncio.'],apis:['Prompt API','image input'],on:[1.2,1.2]},
+};
+// caption lines never wrap: one <div> per line, "*" marks the gradient lines
+const CAPW={};
+for(const id in USE){const n=id.slice(1);const c=$('cap'+n);const lines=USE[id].cap;
+  c.innerHTML=lines.map(()=>'<div style="white-space:nowrap"></div>').join('');
+  CAPW[id]=lines.flatMap((l,i)=>words(c.children[i],l.replace(/^\*/,''),l.startsWith('*')?'grad':''));
+  $('api'+n).innerHTML=USE[id].apis.map((a,i)=>`<span class="api" id="ap${n}_${i}"><i></i>${a}</span>`).join('')}
+
+function useScene(id,lt,len){
+  const n=id.slice(1);const app=$('a'+n);
+  const x=eoX(P(lt,0,.8));
+  app.style.transform=x>=1?'none':`perspective(2200px) translateX(${(1-x)*-420}px) rotateY(${(1-x)*28}deg)`;app.style.opacity=x;
+  const lx=eoX(P(lt,.25,.75));$('l'+n).style.transform=lx>=1?'none':`translateX(${(1-lx)*60}px)`;$('l'+n).style.opacity=lx;
+  wIn(CAPW[id],lt,.35,.07,.6);
+  CAPW[id].forEach(w=>{if(w.classList.contains('grad'))w.style.backgroundPosition=`${-lt*50}% 0`});
+  USE[id].apis.forEach((a,i)=>{const el=$(`ap${n}_${i}`);const ax=eoB(P(lt,.7+i*.12,1.1+i*.12));el.style.transform=ax>=1?'none':`scale(${ax})`;el.style.opacity=P(lt,.7+i*.12,.8+i*.12);
+    el.classList.toggle('on',lt>=USE[id].on[i])});
+  zoomOut($(id),lt,len-.4,len);
+}
+
+// a fake mouse: keyframes [[t,x,y]] inside the app, clicks at the given times
+function cursor(n,lt,keys,clicks){const c=$('c'+n),r=$('r'+n);let x=keys[0][1],y=keys[0][2];
+  for(let i=1;i<keys.length;i++){const [t0,x0,y0]=keys[i-1],[t1,x1,y1]=keys[i];if(lt>=t0){const k=eio(P(lt,t0,t1));x=mix(x0,x1,k);y=mix(y0,y1,k)}}
+  const ck=clicks.map(t=>P(lt,t,t+.45)).find(k=>k>0&&k<1);
+  c.style.left=x+'px';c.style.top=y+'px';c.style.opacity=P(lt,keys[0][0]-.2,keys[0][0]);c.style.transform=ck?`scale(${1-Math.sin(ck*Math.PI)*.2})`:'none';
+  r.style.left=(x-35)+'px';r.style.top=(y-35)+'px';r.style.opacity=ck?1-ck:0;r.style.transform=`scale(${ck?mix(.3,1.4,ck):0})`;
+  return ck?1-ck:0}
+
+// ---------- S0 course title ----------
+// The hand-drawn Chrome logo of the course cover, rebuilt in SVG so every part can move:
+// three ring segments (red, yellow, green) whose straight edges are tangent to the inner circle, a blue centre,
+// grey pencil outlines drawn twice with a little wobble, then "AI" and "Built-In" stamped on top.
+const LG=(()=>{
+  const R=300,RI=150,RC=118,rad=d=>d*Math.PI/180,pt=(r,a)=>[r*Math.cos(rad(a)),r*Math.sin(rad(a))];
+  const seg=a1=>{const a2=a1+120;const [x1,y1]=pt(R,a1),[x2,y2]=pt(R,a2),[t2x,t2y]=pt(RI,a2-60),[t1x,t1y]=pt(RI,a1-60);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L${t2x.toFixed(1)} ${t2y.toFixed(1)} A${RI} ${RI} 0 0 0 ${t1x.toFixed(1)} ${t1y.toFixed(1)} Z`};
+  // a pencil copy of a path: every number nudged a little (deterministic)
+  // (only the points move: arc radii and flags stay as they are)
+  const wob=(d,k,amp)=>{let n=0;return d.replace(/([MLA])([^MLAZ]*)/g,(m,c,args)=>{const v=args.trim().split(/\s+/).map(Number);
+    const moved=v.map((x,i)=>c==='A'&&i<5?x:+(x+hz(++n,k)*amp).toFixed(1));return c+moved.join(' ')+' '})};
+  const SEG=[[-150,'#e8663a'],[-30,'#ffd84d'],[90,'#7fd98a']];
+  let h='';
+  SEG.forEach(([a,c],i)=>{const d=seg(a);h+=`<g id="lgs${i}"><path d="${d}" fill="${c}"/><path d="${wob(d,i+11,5)}" fill="${c}" opacity=".55"/></g>`});
+  h+=`<circle id="lgc" r="${RC}" fill="#2bb8e6"/>`;
+  SEG.forEach(([a],i)=>{[0,1,2].forEach(k=>h+=`<path class="lgo" d="${wob(seg(a),i*3+k+1,7)}" fill="none" stroke="#8f8f8f" stroke-width="${[5,3,2.5][k]}" stroke-linejoin="round" stroke-linecap="round"/>`)});
+  [0,1].forEach(k=>h+=`<circle class="lgo" r="${RC+hz(k,9)*4}" cx="${hz(k,3)*5}" cy="${hz(k,4)*5}" fill="none" stroke="#8a8a8a" stroke-width="${k?3:5}"/>`);
+  [0,1].forEach(k=>h+=`<circle class="lgo" r="${R+8+hz(k,5)*6}" cx="${hz(k,6)*6}" cy="${hz(k,7)*6}" fill="none" stroke="#8a8a8a" stroke-width="${k?2.5:4}" opacity=".8"/>`);
+  const txt=(id,t,y,size)=>`<text id="${id}" x="0" y="${y}" text-anchor="middle" font-family="Inter Display, Inter, sans-serif" font-weight="800" font-size="${size}" letter-spacing="-4" fill="#0a0a0a" stroke="#fff" stroke-width="14" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
+  h+=txt('lgai','AI',70,250)+txt('lgbi','Built-In',230,150);
+  $('s0logo').innerHTML=h;
+  // pencil look: every outline becomes a wobbly polyline that overshoots its start, like a quick sketch
+  [...document.querySelectorAll('#s0logo .lgo')].forEach((el,k)=>{
+    const L=el.getTotalLength(),N=Math.ceil(L/10),over=1.06+hz(k,2)*.03,amp=3.5+(k%3)*1.5,ph=hz(k,8)*6;
+    const pts=[];for(let i=0;i<=N;i++){const at=(i/N*over*L)%L;const q=el.getPointAtLength(at);
+      const nx=Math.sin(i*.21+ph)*amp+Math.sin(i*.07+k)*amp*1.4,ny=Math.cos(i*.19+ph*1.3)*amp+Math.cos(i*.05+k*2)*amp*1.4;
+      pts.push(`${(q.x+nx).toFixed(1)} ${(q.y+ny).toFixed(1)}`)}
+    const np=document.createElementNS('http://www.w3.org/2000/svg','path');
+    np.setAttribute('d','M'+pts.join(' L'));['stroke','stroke-width','opacity'].forEach(a=>el.hasAttribute(a)&&np.setAttribute(a,el.getAttribute(a)));
+    np.setAttribute('fill','none');np.setAttribute('stroke-linecap','round');np.setAttribute('stroke-linejoin','round');np.setAttribute('class','lgo');
+    el.replaceWith(np)});
+  return {outlines:[...document.querySelectorAll('#s0logo .lgo')]};
+})();
+const S0T=$('s0t');
+function s0(lt){
+  const g=$('s0logo');
+  // the whole logo turns in and settles
+  const r=eoB(P(lt,0,1.3));g.style.transform=r>=1?'none':`rotate(${(1-r)*-90}deg) scale(${mix(.6,1,r)})`;g.style.opacity=P(lt,0,.15);
+  // pencil outlines drawn
+  LG.outlines.forEach((o,i)=>{const L=o.getTotalLength();o.style.strokeDasharray=L;o.style.strokeDashoffset=L*(1-eio(P(lt,.05+i*.04,.75+i*.04)))});
+  // the three colours fill in, one after the other, then the blue centre pops
+  [0,1,2].forEach(i=>{const x=eoB(P(lt,.45+i*.15,.95+i*.15));const e=$('lgs'+i);e.style.transformOrigin='0 0';e.style.transform=x>=1?'none':`scale(${x})`;e.style.opacity=P(lt,.45+i*.15,.55+i*.15)});
+  const c=eoEl(P(lt,.9,1.6));$('lgc').style.transform=`scale(${c})`;
+  // AI and Built-In stamped on
+  const st=(id,a)=>{const x=eoB(P(lt,a,a+.4));const e=$(id);e.style.transformOrigin='0 0';e.style.transformBox='view-box';e.style.transform=x>=1?'none':`scale(${mix(1.8,1,x)})`;e.style.opacity=P(lt,a,a+.1)};
+  st('lgai',1.15);st('lgbi',1.35);
+  // "Video corso su", then the title written by hand (revealed left to right), the yellow underline, the subtitle
+  const k=eo3(P(lt,.7,1.3));$('s0k').style.opacity=k;$('s0k').style.letterSpacing=mix(.9,.3,k)+'em';
+  const w=P(lt,1.1,2.2);S0T.style.clipPath=`inset(-20% ${100-eio(w)*100}% -20% 0)`;
+  const u=$('s0up');const L=u.getTotalLength();u.style.strokeDasharray=L;u.style.strokeDashoffset=L*(1-eio(P(lt,2.05,2.6)));
+  const sx=eoX(P(lt,2.4,2.9));$('s0s').style.opacity=sx;$('s0s').style.transform=sx>=1?'none':`translateY(${(1-sx)*30}px)`;
+  zoomOut($('s0'),lt,3.5,3.9);
+}
+
+// ---------- S1 hook ----------
+const S1A=words($('s1l1'),'Cosa ci costruisci,');
+$('s1l2').innerHTML='';const S1B=words($('s1l2'),"con l'AI dentro il");
+$('s1l2').insertAdjacentHTML('beforeend',' <span class="mask"><span class="w grad" id="s1dec">browser?</span></span>');S1B.push($('s1dec'));
+const K1="await fetch('/api/ai')",K2='await Writer.create()';
+function s1(lt){
+  // typed, deleted, typed again: the server call becomes a browser API
+  let k;if(lt<1.0)k=`<span style="color:rgba(255,255,255,.45)">${esc(K1.slice(0,Math.floor(P(lt,.1,.9)*K1.length)))}</span>`;
+  else if(lt<1.35)k=`<span style="color:rgba(255,255,255,.45)">${esc(K1.slice(0,Math.ceil((1-P(lt,1.0,1.35))*K1.length)))}</span>`;
+  else k=`<span style="color:#7fd98a">${esc(K2.slice(0,Math.floor(P(lt,1.35,2.0)*K2.length)))}</span>`;
+  $('s1k').innerHTML=k+(Math.floor(lt*4)%2==0||lt<2.1?'<span style="color:#2bb8e6">▍</span>':'');
+  wIn(S1A,lt,.5,.08);wIn(S1B,lt,1.0,.08);
+  const d=$('s1dec');const px=eoB(P(lt,1.4,2.0));d.style.transform=`translateY(${(1-eoX(P(lt,1.3,1.8)))*110}%) scale(${mix(1.35,1,px)})`;d.style.backgroundPosition=`${-lt*60}% 0`;
+  [...$('s1pills').children].forEach((p,i)=>{const x=eoB(P(lt,2.2+i*.13,2.7+i*.13));p.style.transform=x>=1?'none':`scale(${x}) translateY(${(1-x)*30}px)`;p.style.opacity=P(lt,2.2+i*.13,2.35+i*.13)});
+  zoomOut($('s1'),lt,3.7,4.11);
+}
+
+// ---------- S2 CRM: Writer drafts, the agent adds a line, Proofreader fixes it, Rewriter makes it formal ----------
+const DRAFT='Hi Mark, sorry for the double charge on order 4821. We refunded the second payment: you will see it in 3-5 days.';
+const TYPED=' Thank you for you patience and sory again.';
+const FORMAL='Dear Mark, we apologise for the duplicate charge on order 4821. The second payment has been refunded and will appear on your statement within 3–5 business days. Thank you for your patience.';
+function s2(lt){
+  useScene('s2',lt,10.1);
+  // the mouse (coordinates inside the app): to Writer, to the text, to Proofread, to Rewrite, to Send
+  const click=cursor(2,lt,[[.8,900,600],[1.2,1085,92],[3.4,1085,92],[3.7,900,420],[4.5,900,420],[4.8,700,150],[5.8,700,150],[6.1,545,150],[7.0,545,150],[7.3,660,390],[8.3,660,390],[8.7,1100,738]],[1.3,4.85,6.15,7.35,8.75]);
+  $('bW').style.boxShadow=lt>1.3&&lt<3.4?'0 0 40px rgba(167,139,250,.9)':'none';
+  $('bP').style.background=lt>4.85&&lt<5.9?'rgba(167,139,250,.25)':'transparent';
+  $('bR').style.background=lt>6.15&&lt<7.6?'rgba(167,139,250,.25)':'transparent';
+  $('bS').style.boxShadow=lt>8.75?'0 0 40px rgba(16,185,129,.8)':'none';
+  // the text, step by step
+  let h='';
+  const caret='<span class="caret"></span>';
+  if(lt<1.4)h='<span style="color:rgba(255,255,255,.3)">Write a reply…</span>';
+  else if(lt<3.5)h=esc(streamed(DRAFT,P(lt,1.5,3.3)))+caret;
+  else if(lt<4.9){const n=Math.floor(P(lt,3.8,4.6)*TYPED.length);h=esc(DRAFT)+esc(TYPED.slice(0,n))+(lt>3.7?caret:'')}
+  else if(lt<6.2){const fixed=lt>5.4;
+    const a=fixed?'<span class="fix">your</span>':'<span class="err">you</span>',b=fixed?'<span class="fix">sorry</span>':'<span class="err">sory</span>';
+    h=esc(DRAFT)+` Thank you for ${lt>5.0?a:'you'} patience and ${lt>5.0?b:'sory'} again.`}
+  else if(lt<7.4)h=`<span style="background:rgba(124,58,237,.35);border-radius:4px">${esc(DRAFT)} Thank you for your patience and sorry again.</span>`;
+  else{const x=P(lt,7.5,8.6);h=`<span style="color:#fff">${esc(streamed(FORMAL,x))}</span>`+(x<1?caret:'')}
+  $('s2txt').innerHTML=h;
+  // the Rewrite popup
+  const pop=$('s2pop');const po=eoX(P(lt,6.25,6.6))*(1-P(lt,7.35,7.5));pop.style.opacity=po;pop.style.transform=po>=1?'none':`translateY(${(1-po)*20}px) scale(${mix(.95,1,po)})`;
+  $('s2popt').textContent='🪄 Rewrite the whole text';
+  const tone=lt>6.75?'Formal':'As is';
+  $('s2popb').innerHTML=['Formal','As is','Casual'].map(o=>`<span class="btn" style="font-size:17px;padding:7px 16px;${o===tone?'background:#7c3aed;color:#fff':'background:rgba(255,255,255,.07);color:rgba(255,255,255,.6)'}">${o}</span>`).join('')+'<span class="btn" style="font-size:17px;padding:7px 16px;margin-left:auto;background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff">Replace</span>';
+  // ticket resolved
+  const st=$('s2status');if(lt>8.85){st.textContent='✓ Resolved';st.style.background='rgba(16,185,129,.18)';st.style.color='#6ee7b7'}else{st.textContent='● Open';st.style.background='rgba(239,68,68,.15)';st.style.color='#fca5a5'}
+}
+
+// ---------- S3 Real estate chatbot ----------
+$('s3img').innerHTML=`<svg width="100%" height="100%" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfa0"/><stop offset=".6" stop-color="#f6a98b"/><stop offset="1" stop-color="#8fb8c9"/></linearGradient></defs><rect width="600" height="300" fill="url(#sky)"/><circle cx="470" cy="80" r="32" fill="#fff4d6" opacity=".9"/><rect x="20" y="90" width="150" height="150" fill="#d98e6a"/><rect x="170" y="50" width="190" height="190" fill="#e9b87f"/><rect x="360" y="105" width="120" height="135" fill="#c8735a"/><rect x="480" y="80" width="120" height="160" fill="#e2a36f"/>${[...Array(4)].map((_,r)=>[...Array(5)].map((_,c)=>`<rect x="${185+c*35}" y="${66+r*42}" width="18" height="26" rx="2" fill="${r?'#7a4b3a':'#fef3c7'}" opacity=".85"/>`).join('')).join('')}<rect x="165" y="44" width="200" height="7" fill="#5b4636"/><circle cx="190" cy="34" r="11" fill="#4d7c4a"/><circle cx="340" cy="34" r="11" fill="#4d7c4a"/><rect y="240" width="600" height="60" fill="#3d7d92"/><rect y="236" width="600" height="6" fill="#9c8b7a"/><rect x="60" y="262" width="60" height="3" fill="#fff" opacity=".4"/><rect x="300" y="276" width="60" height="3" fill="#fff" opacity=".4"/></svg>`;
+const Q1='How much are the condo fees?',A1='About €210 a month, heating included.';
+const Q2='Is there a swimming pool?',A2="I don't know, sorry: please call the agency at +39 02 0000 1234.";
+function bubble(text,me,extra=''){return `<div class="bub" style="${me?'align-self:flex-end;background:#0d9488;border-bottom-right-radius:6px':'align-self:flex-start;background:#1b1d22;border:1px solid rgba(255,255,255,.08);border-bottom-left-radius:6px'}">${text}${extra}</div>`}
+const DOTS='<span class="dots"><i></i><i></i><i style="margin:0"></i></span>';
+function s3(lt){
+  useScene('s3',lt,8.82);
+  const m=[bubble("Hi, I'm Nina 👋 Ask me anything about this apartment.",false)];
+  let input='';
+  if(lt>.9&&lt<1.95)input=Q1.slice(0,Math.floor(P(lt,.9,1.8)*Q1.length));
+  if(lt>=1.95)m.push(bubble(Q1,true));
+  if(lt>=2.05&&lt<2.7)m.push(bubble(DOTS,false));
+  if(lt>=2.7)m.push(bubble(esc(streamed(A1,P(lt,2.7,3.5))),false));
+  if(lt>5.0&&lt<5.6)input=Q2.slice(0,Math.floor(P(lt,5.0,5.5)*Q2.length));
+  if(lt>=5.6)m.push(bubble(Q2,true));
+  if(lt>=5.7&&lt<6.1)m.push(bubble(DOTS,false));
+  if(lt>=6.1)m.push(bubble(esc(streamed(A2,P(lt,6.1,6.9))),false,lt>7.0?'<div style="margin-top:10px"><span class="btn" style="font-size:15px;padding:5px 12px;background:rgba(45,212,191,.15);color:#5eead4">✓ it doesn’t make things up</span></div>':''));
+  $('s3msgs').innerHTML=m.join('');
+  $('s3in').textContent=input||'Write a message…';$('s3in').style.color=input?'#fff':'rgba(255,255,255,.4)';
+  $('s3st').textContent=(lt>2.05&&lt<3.5)||(lt>5.7&&lt<6.9)?'typing…':'Virtual assistant · on-device AI';
+  // the facts the page doesn't show, from the system prompt
+  const sx=eoX(P(lt,3.7,4.3))*(1-eio(P(lt,7.6,8.0)));const sys=$('s3sys');sys.style.opacity=sx;sys.style.transform=sx>=1?'none':`translateX(${(1-sx)*80}px) scale(${mix(.94,1,sx)})`;
+  $('s3fact').style.background=lt>4.3?'rgba(45,212,191,.25)':'transparent';$('s3fact').style.color=lt>4.3?'#fff':'';
+  const p=$('s3path');const L=p.getTotalLength();p.style.strokeDasharray=`10 10`;const ax=eio(P(lt,4.2,4.7))*(1-eio(P(lt,5.0,5.3)));
+  $('s3arrow').style.opacity=ax;$('s3path').style.strokeDashoffset=0;$('s3arrow').style.clipPath=`inset(0 0 0 ${mix(790,720,eio(P(lt,4.2,4.7)))}px)`;
+}
+
+// ---------- S4 multilingual inbox ----------
+const MSG=[
+  ['ja','Japanese','注文した商品がまだ届いていません。','Il prodotto che ho ordinato non è ancora arrivato.',.99,'#ef4444'],
+  ['de','German','Kann ich die Lieferadresse noch ändern?',"Posso ancora cambiare l'indirizzo di consegna?",.98,'#fbbf24'],
+  ['ar','Arabic','أريد إلغاء طلبي من فضلك','Vorrei annullare il mio ordine, per favore.',.97,'#10b981'],
+];
+$('s4rows').innerHTML=MSG.map((m,i)=>`<div id="m${i}" style="position:relative;height:190px;transform-style:preserve-3d">
+  <div class="face" style="position:absolute;inset:0;border-radius:20px;background:#191a24;border:1px solid rgba(255,255,255,.08);padding:26px 30px;backface-visibility:hidden">
+    <div style="display:flex;align-items:center;gap:14px;font-size:18px;color:rgba(255,255,255,.5)"><b style="color:#fff;font-size:20px">Customer #${318+i*7}</b>· just now<span style="flex:1"></span><span id="bd${i}" class="btn mono" style="font-size:18px;padding:6px 14px;border:1px solid ${m[5]};color:#fff;background:rgba(255,255,255,.04)">${m[0]} · ${Math.round(m[4]*100)}%</span></div>
+    <div style="margin-top:20px;font-size:38px;${m[0]==='ar'?'direction:rtl;text-align:right;':''}font-family:${m[0]==='ja'?"'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif":m[0]==='ar'?"'Geeza Pro','Al Nile',sans-serif":"'Inter'"}">${m[2]}</div>
+  </div>
+  <div class="face" style="position:absolute;inset:0;border-radius:20px;background:linear-gradient(160deg,rgba(43,184,230,.16),#141a22);border:1px solid rgba(43,184,230,.55);padding:26px 30px;backface-visibility:hidden;transform:rotateX(180deg)">
+    <div style="display:flex;align-items:center;gap:14px;font-size:18px;color:rgba(255,255,255,.55)"><b style="color:#fff;font-size:20px">Customer #${318+i*7}</b>· ${m[1]} → Italian<span style="flex:1"></span><span class="btn mono" style="font-size:18px;padding:6px 14px;background:#7fd98a;color:#07130a">it</span></div>
+    <div style="margin-top:20px;font-size:36px;font-weight:600">${m[3]}</div>
+  </div></div>`).join('');
+function s4(lt){
+  useScene('s4',lt,6.9);
+  MSG.forEach((m,i)=>{const row=$('m'+i);const a=.9+i*1.15;
+    const ix=eoX(P(lt,.3+i*.1,.8+i*.1));
+    const f=eio(P(lt,a+.45,a+1.0));
+    row.style.transform=`translateY(${(1-ix)*60}px) rotateX(${f*180}deg)`;row.style.opacity=ix;
+    const b=$('bd'+i);const bx=eoB(P(lt,a,a+.35));b.style.transform=`scale(${bx})`;b.style.opacity=P(lt,a,a+.08)});
+}
+
+// ---------- S5 reviews ----------
+const REV=['Amazing noise cancelling on the train.','Battery lasts a whole week for me.','Comfortable even on a 10h flight.','The companion app is confusing.','Great sound for the price.','ANC is top, calls are just ok.','Battery life is insane.','Wish the app had an EQ preset.','Super light and comfy.','Bluetooth pairing was instant.','Bass is a bit heavy.','Best headphones I owned.'];
+$('s5list').innerHTML=[...REV,...REV].map((r,i)=>`<div style="margin-top:16px;padding:18px 22px;border-radius:16px;background:#181a23;border:1px solid rgba(255,255,255,.06)"><div style="color:#fbbf24;font-size:17px">${'★'.repeat(3+(i*7)%3)}${'☆'.repeat(2-(i*7)%3)}</div><div style="font-size:21px;margin-top:6px">${r}</div></div>`).join('');
+const PTS=['Great noise cancelling and battery life','Comfortable on long flights','Some find the companion app confusing'];
+const JSONTXT=`{
+  "rating": 4.3,
+  "pros": ["noise cancelling", "battery"],
+  "cons": ["app"]
+}`;
+function jsonHtml(s){return esc(s).replace(/"([^"]+)":/g,'<span style="color:#8fd8f2">"$1"</span>:').replace(/: ([\d.]+)/g,': <span style="color:#ffd84d">$1</span>').replace(/\[([^\]]*)\]/g,(m,a)=>'['+a.replace(/"([^"]+)"/g,'<span style="color:#7fd98a">"$1"</span>')+']')}
+function s5(lt){
+  useScene('s5',lt,6.9);
+  const sc=eio(P(lt,.5,2.4));const list=$('s5list');list.style.transform=`translateY(${-sc*1500}px)`;
+  const col=eio(P(lt,2.3,2.8));list.style.opacity=1-col;list.style.filter=col>0?`blur(${col*8}px)`:'none';
+  $('s5n').textContent=Math.round(214*eoX(P(lt,.5,2.4)));
+  const sx=eoB(P(lt,2.55,3.0));const sum=$('s5sum');sum.style.opacity=P(lt,2.55,2.7);sum.style.transform=sx>=1?'none':`scaleY(${sx})`;sum.style.transformOrigin='50% 0';
+  $('s5pts').innerHTML=PTS.map((p,i)=>{const x=P(lt,2.9+i*.45,3.3+i*.45);return x>0?`<div>• ${esc(streamed(p,x))}</div>`:''}).join('');
+  const jx=eoX(P(lt,4.3,4.8));const j=$('s5json');j.style.opacity=jx;j.style.transform=jx>=1?'none':`translateY(${(1-jx)*40}px)`;
+  j.innerHTML=jsonHtml(JSONTXT.slice(0,Math.floor(P(lt,4.4,5.4)*JSONTXT.length)));
+}
+
+// ---------- S6 photo -> listing ----------
+const F1='Mid-century oak armchair';
+const F4='Solid oak frame with mustard fabric cushions. Light wear on the armrests.';
+function s6(lt){
+  useScene('s6',lt,5.89);
+  const ph=$('s6photo');const dx=eoB(P(lt,.55,1.05));ph.style.opacity=P(lt,.55,.65);ph.style.transform=dx>=1?'none':`translateY(${(1-dx)*-120}px) scale(${mix(1.15,1,dx)}) rotate(${(1-dx)*-6}deg)`;
+  const sx=P(lt,1.2,2.2);const sc=$('s6scan');sc.style.opacity=sx>0&&sx<1?1:0;sc.style.top=mix(0,594,eio(sx))+'px';
+  $('s6drop').style.borderColor=lt>1.2&&lt<2.3?'#7fd98a':'rgba(255,255,255,.18)';
+  const caret='<span class="caret" style="background:#7fd98a"></span>';
+  const n1=Math.floor(P(lt,2.2,2.9)*F1.length);$('f1').innerHTML=esc(F1.slice(0,n1))+(n1>0&&n1<F1.length?caret:'');
+  $('f2').innerHTML=lt>3.0?`<span class="btn" style="font-size:19px;padding:6px 14px;background:rgba(127,217,138,.15);color:#a9e8b1;transform:scale(${eoB(P(lt,3.0,3.3))})">Furniture › Chairs</span>`:'';
+  $('f3').innerHTML=lt>3.25?`<span class="btn" style="font-size:19px;padding:6px 14px;background:rgba(255,216,77,.14);color:#ffe58a;transform:scale(${eoB(P(lt,3.25,3.55))})">Good · light wear</span>`:'';
+  const x4=P(lt,3.5,4.6);$('f4').innerHTML=esc(streamed(F4,x4))+(x4>0&&x4<1?caret:'');
+  ['f1','f2','f3','f4'].forEach((f,i)=>{const on=lt>[2.2,3.0,3.25,3.5][i];$(f).style.borderColor=on?'rgba(127,217,138,.55)':'rgba(255,255,255,.14)'});
+}
+
+// ---------- S7 offline ----------
+const MINI=[['CRM','#a78bfa'],['Real estate','#2dd4bf'],['Support','#2bb8e6'],['E-commerce','#fbbf24'],['Marketplace','#7fd98a']];
+$('s7cards').innerHTML=MINI.map((m,i)=>`<div id="mc${i}" style="height:200px;border-radius:20px;background:#12131b;border:1px solid rgba(255,255,255,.1);padding:22px;box-shadow:0 30px 60px rgba(0,0,0,.45)"><div style="font-size:24px;font-weight:700;color:${m[1]}">${m[0]}</div>${[0,1,2].map(k=>`<div style="margin-top:18px;height:12px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden"><i id="mb${i}_${k}" style="display:block;height:100%;border-radius:6px;background:${m[1]};opacity:.75"></i></div>`).join('')}</div>`).join('');
+const S7A=words($('s7h1'),'Senza server. Senza chiavi API.');
+const S7B=words($('s7h2'),'Anche offline.','grad');
+const ST7=[['0 KB','inviati al server'],['0 €','di costi di server'],['100%','sul dispositivo']];
+$('s7stats').innerHTML=ST7.map((s,i)=>`<div id="st${i}"><div style="font-size:84px;font-weight:800;letter-spacing:-.05em">${s[0]}</div><div style="font-size:30px;color:rgba(255,255,255,.6);font-weight:600">${s[1]}</div></div>`).join('');
+function s7(lt){
+  MINI.forEach((m,i)=>{const c=$('mc'+i);const x=eoX(P(lt,i*.07,.5+i*.07));c.style.transform=x>=1?'none':`translateY(${(1-x)*80}px)`;c.style.opacity=x;
+    // the apps keep working: their bars keep filling, before and after the network goes away
+    [0,1,2].forEach(k=>{$(`mb${i}_${k}`).style.width=(((lt*.55+i*.17+k*.31)%1)*100)+'%'})});
+  const wx=P(lt,.55,.85);const sl=$('s7slash');sl.setAttribute('stroke-dasharray','60');sl.setAttribute('stroke-dashoffset',60*(1-eio(wx)));
+  const off=lt>.8;$('s7wg').setAttribute('stroke',off?'rgba(255,255,255,.3)':'#7fd98a');$('s7wd').setAttribute('fill',off?'rgba(255,255,255,.3)':'#7fd98a');
+  $('s7wt').innerHTML=off?'<span style="color:#e8663a">Airplane mode</span> · <span style="color:rgba(255,255,255,.6)">everything still works</span>':'Wi-Fi';
+  $('s7wifi').style.opacity=P(lt,.25,.45);
+  wIn(S7A,lt,.75,.06,.5);wIn(S7B,lt,1.25,.08,.55);S7B.forEach(w=>w.style.backgroundPosition=`${-lt*60}% 0`);
+  ST7.forEach((s,i)=>{const x=eoX(P(lt,1.7+i*.15,2.2+i*.15));const el=$('st'+i);el.style.opacity=x;el.style.transform=x>=1?'none':`translateY(${(1-x)*40}px)`});
+  zoomIn($('s7'),lt,.3);
+  zoomOut($('s7'),lt,3.1,3.44);
+}
+
+// ---------- S8 logo + CTA (as in the first teaser, faster) ----------
+$('s8burst').innerHTML=Array.from({length:14},(_,i)=>`<div class="abs bp" style="width:${i%3?10:16}px;height:${i%3?10:16}px;border-radius:${i%2?'50%':'3px'};background:${['#ffc400','#ff8a00','#2bb8e6','#fff'][i%4]}"></div>`).join('');
+const BP=[...document.querySelectorAll('.bp')];
+function s8(lt){
+  const L=.1;
+  const m=$('s8m');const drop=P(lt,L,L+.55);const land=lt-(L+.55);
+  let y=mix(-700,0,drop<1?drop*drop:1);let sq=1;
+  if(land>0){sq=1-Math.exp(-land*7)*Math.cos(land*22)*.12;y=0}
+  m.style.transform=`translateY(${y}px) scale(${2-sq},${sq}) rotate(${drop<1?(1-drop)*-25:0}deg)`;m.style.opacity=lt>L?1:0;
+  $('s8shadow').style.opacity=lt>L?mix(.2,1,drop):0;$('s8shadow').style.transform=`scaleX(${mix(.4,1,drop)})`;
+  BP.forEach((b,i)=>{const a=i/BP.length*Math.PI*2+.3;const bx=eo3(P(lt,L+.55,L+1.4));const d=mix(40,260+(i%3)*60,bx);
+    b.style.left=(1370+Math.cos(a)*d)+'px';b.style.top=(560+Math.sin(a)*d*.6-bx*60)+'px';b.style.opacity=lt>L+.55?(1-bx):0;b.style.transform=`rotate(${bx*360}deg) scale(${1-bx*.5})`});
+  const lx=eio(P(lt,L+.5,L+1.15));$('s8learn').style.clipPath=`inset(0 ${100-lx*100}% 0 0)`;
+  const dx=eoB(P(lt,L+.75,L+1.25));$('s8doing').style.transform=`translateY(${(1-dx)*80}px)`;$('s8doing').style.opacity=P(lt,L+.75,L+.9);
+  const bx=eoEl(P(lt,L+1.15,L+1.9));$('s8by').style.transform=`scale(${bx}) rotate(${(1-bx)*-30}deg)`;$('s8by').style.opacity=lt>L+1.15?1:0;
+  const c1=eoX(P(lt,L+1.4,L+2.0)),c2=eoX(P(lt,L+1.65,L+2.25));
+  $('s8c1').style.opacity=c1;$('s8c1').style.transform=c1>=1?'none':`translateY(${(1-c1)*30}px)`;$('s8c2').style.opacity=c2;$('s8c2').style.transform=c2>=1?'none':`translateY(${(1-c2)*30}px)`;
+  $('s8ul').style.width=(eoX(P(lt,L+2.1,L+2.7))*100)+'%';
+}
+
+// ---------- background, wipes, timeline ----------
+// cuts on the beats of the music (123 BPM); the title (8 beats) comes first, the beat comes back on the CRM scene
+const T0=3.9;
+const SC=[['s0',0,T0],...[['s1',0,4.11],['s2',4.11,14.21],['s3',14.21,23.03],['s4',23.03,29.93],['s5',29.93,36.83],['s6',36.83,42.72],['s7',42.72,46.16],['s8',46.16,50.13]].map(([id,a,b])=>[id,+(a+T0).toFixed(2),+(b+T0).toFixed(2)])];
+const WIPES=[14.21+T0,42.72+T0];
+const DUR=+(50.13+T0).toFixed(2);
+
+function bg(t){
+  const pal={s0:['#2bb8e6','#ffd84d',.4,.3],s1:['#1f6fd1','#e8663a',.35,.18],s2:['#6d28d9','#1f6fd1',.35,.25],s3:['#0d9488','#e8663a',.35,.25],s4:['#2bb8e6','#7fd98a',.38,.3],s5:['#e8663a','#1f6fd1',.35,.28],s6:['#7fd98a','#ffd84d',.3,.22],s7:['#2bb8e6','#e8663a',.42,.3],s8:['#ffd84d','#e8663a',.35,.22]};
+  const cur=SC.find(s=>t>=s[1]&&t<s[2])||SC[SC.length-1];const p=pal[cur[0]];
+  const set=(el,c,o,x,y,r)=>{el.style.cssText=`position:absolute;border-radius:50%;left:${x-r}px;top:${y-r*.7}px;width:${2*r}px;height:${1.4*r}px;background:radial-gradient(closest-side,${c},transparent);opacity:${o}`};
+  set($('g1'),p[0],p[2],500+Math.sin(t*.6)*260,700+Math.cos(t*.5)*120,700);
+  set($('g2'),p[1],p[3],1500+Math.cos(t*.45)*240,350+Math.sin(t*.7)*120,650);
+  set($('g3'),p[0],p[3]*.6,960+Math.sin(t*.3)*400,540,500);
+  $('grid').style.transform=`translate(${(t*18)%80}px,${(t*30)%80}px)`;
+  const f=Math.floor(t*30);$('grain').style.transform=`translate(${(f*37)%100}px,${(f*61)%100}px)`;
+}
+function wipe(t){
+  const w=WIPES.find(c=>Math.abs(t-c)<.34);const a=$('wipe'),b=$('wipe2');
+  if(w===undefined){a.style.display=b.style.display='none';return}
+  const x=eio(P(t,w-.34,w+.34));a.style.display=b.style.display='block';
+  a.style.left=mix(-3100,2300,x)+'px';b.style.left=mix(-3100,2300,x)+2750+'px';
+}
+const FN={s0,s1,s2,s3,s4,s5,s6,s7,s8};
+window.seek=function(t){
+  bg(t);
+  SC.forEach(([id,a,b])=>{const el=$(id);if(t>=a&&t<b){el.style.display='block';el.style.transform='';el.style.filter='none';el.style.opacity=1;FN[id](t-a)}else el.style.display='none'});
+  wipe(t);
+};
+window.DUR=DUR;window.SC=SC;
+seek(parseFloat(location.hash.slice(1)||'0'));
+</script>
+</body></html>

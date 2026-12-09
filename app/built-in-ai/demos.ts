@@ -47,6 +47,13 @@ export const groups = [
       { href: "/built-in-ai/demo16", title: "Demo 16 · Decisions API", text: "A support message, three questions, one pass: a label from your options with its probabilities, no text generated. Dev trial. Slides 11 and 11b." },
     ],
   },
+  {
+    title: "Real-world demos",
+    demos: [
+      { href: "/built-in-ai/demo17", title: "Demo 17 · An editor with built-in AI", text: "A rich-text editor: the language detected as you type, Translate to Italian, Rewrite (selection or all), Proofread with inline highlights and a Writer that drafts from a few answers." },
+      { href: "/built-in-ai/demo18", title: "Demo 18 · A support chat on a property listing", text: "A listing for an apartment and a support chatbot that also knows what the page doesn't say: hours, contacts, fees, parking. Prompt API with a system prompt." },
+    ],
+  },
 ];
 
 // all the demos in a row, with the title of their section
