@@ -93,7 +93,9 @@
   // Spotlight: one at a time, under the strokes. The dim + blur layer has a hole cut out with clip-path.
   // Its edges and corners can be dragged to resize it: handles show up when the pointer is near them, with the
   // matching arrows (↔ ↕ ⤡ ⤢), with any tool or none.
-  const SPILL = 4000;
+  // How far the dim layer reaches past the slide (slide px), to cover the bands around it. Not much more: with a
+  // layer of ~10000 px (SPILL 4000) Chrome on retina screens dropped the hole and dimmed the spotlight too
+  const SPILL = 1500;
   const MIN = 40;
   // While resizing only the ring moves (its wide shadow dims the rest): changing the clip-path of the blurred
   // layer on every move made Chrome paint it for a frame without its hole (the whole slide dimmed, a flicker)
@@ -324,7 +326,13 @@
     `<button data-act="clear">${icon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>')}<span>Clear drawings</span><kbd>Del</kbd></button>` +
     `<button data-act="options">${icon('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>')}<span>Export</span><kbd>O</kbd></button>` +
     `<hr><label class="draw-switch"><input type="checkbox" data-act="hotkeys"><span>Keyboard shortcuts</span><i></i></label>` +
-    `<label class="draw-switch"><input type="checkbox" data-act="dock"><span>Toolbar at the bottom</span><i></i></label>`;
+    // Where the toolbar sits: two icons (a window with the bar on the right / at the bottom), the current one lit
+    `<div class="draw-pos"><span>Position</span>` +
+    `<button data-dock="right" title="Toolbar on the right" aria-label="Toolbar on the right">${icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 4v16"/>')}</button>` +
+    `<button data-dock="bottom" title="Toolbar at the bottom" aria-label="Toolbar at the bottom">${icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/>')}</button></div>` +
+    // Size of the toolbar: SM, MD, LG (LG = the full size)
+    `<div class="draw-pos draw-size"><span>Size</span>` +
+    ["sm", "md", "lg"].map((z) => `<button data-size="${z}" title="Toolbar size ${z.toUpperCase()}" aria-label="Toolbar size ${z.toUpperCase()}">${z.toUpperCase()}</button>`).join("") + `</div>`;
   const showPalette = (on) => { if (on) flyout(menu, false); flyout(palette, on, bar.querySelector(".draw-swatch")); };
   const showMenu = (on) => { if (on) flyout(palette, false); flyout(menu, on, bar.querySelector(".draw-chevron")); };
   palette.addEventListener("click", (e) => {
@@ -343,13 +351,10 @@
     if (b.dataset.act === "undo") undo();
     else if (b.dataset.act === "clear") clear();
     else if (b.dataset.act === "options") dispatchEvent(new CustomEvent("anim-options"));
+    else if (b.dataset.dock) { state.dock = b.dataset.dock; render(); }
+    else if (b.dataset.size) { state.size = b.dataset.size; render(); }
   });
   menu.querySelector("[data-act=hotkeys]").addEventListener("change", (e) => { state.hotkeys = e.target.checked; render(); });
-  menu.querySelector("[data-act=dock]").addEventListener("change", (e) => {
-    state.dock = e.target.checked ? "bottom" : "right";
-    showMenu(false);
-    render();
-  });
   addEventListener("pointerdown", (e) => {
     if (palette.classList.contains("on") && !palette.contains(e.target) && !e.target.closest?.(".draw-swatch")) showPalette(false);
     if (menu.classList.contains("on") && !menu.contains(e.target) && !e.target.closest?.(".draw-chevron")) showMenu(false);
@@ -388,12 +393,25 @@
   // ---------- Place: top right (next to the notes on the right, or the window edge) or bottom center; CSS does
   // the rest (--notes-w / --notes-h from anim.js). Open flyouts follow.
   delete state.pos;
+  const SIZES = { sm: 0.7, md: 0.85, lg: 1 };
   const place = () => {
     root.classList.toggle("draw-bottom", bottom());
+    root.style.setProperty("--draw-scale", SIZES[state.size] ?? 1);
     for (const [el, show, a] of [[palette, showPalette], [menu, showMenu]]) if (el.classList.contains("on")) show(true);
   };
   addEventListener("resize", place);
   addEventListener("anim-layout", place);
+  // At the bottom the toolbar sits left of the notes buttons (bottom right): its right edge follows their width
+  const dockRight = document.querySelector(".dock.dock-right");
+  const alignRight = () => {
+    if (!dockRight) return;
+    const r = dockRight.getBoundingClientRect();
+    root.style.setProperty("--draw-right", `${r.width ? innerWidth - r.left + 10 : 24}px`);
+  };
+  if (dockRight) new ResizeObserver(alignRight).observe(dockRight);
+  addEventListener("resize", alignRight);
+  addEventListener("anim-layout", () => requestAnimationFrame(alignRight));
+  alignRight();
 
   const penCursor = (c) =>
     `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${NS}" width="16" height="16"><circle cx="8" cy="8" r="5" fill="${c}" stroke="white" stroke-width="2"/></svg>`)}") 8 8, crosshair`;
@@ -411,7 +429,16 @@
     const hotkeys = state.hotkeys !== false;
     root.classList.toggle("draw-no-keys", !hotkeys);
     menu.querySelector("[data-act=hotkeys]").checked = hotkeys;
-    menu.querySelector("[data-act=dock]").checked = bottom();
+    menu.querySelectorAll("[data-size]").forEach((b) => {
+      const on = b.dataset.size === (SIZES[state.size] ? state.size : "lg");
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    menu.querySelectorAll("[data-dock]").forEach((b) => {
+      const on = b.dataset.dock === (bottom() ? "bottom" : "right");
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     const timerBtn = bar.querySelector('[data-act="timer"]');
     timerBtn.classList.toggle("on", state.timer);
     timerBtn.setAttribute("aria-pressed", state.timer);
@@ -446,13 +473,14 @@
   launcher.addEventListener("click", () => { launcher.blur(); setOpen(true); });
 
   addEventListener("keydown", (e) => {
-    if (e.altKey || e.target.closest?.("textarea, input")) return;
+    // Typing in a text field: not for us (a checkbox or switch keeps the focus after a click: keys still work)
+    if (e.altKey || e.target.closest?.('textarea, input:not([type="checkbox"]):not([type="radio"])')) return;
     const k = e.key.toLowerCase();
     // Esc and Delete work even with the shortcuts off. Esc: drawings cleared and back to the pointer, unless it is
-    // closing something else (slide menu, Export panel, a flyout)
+    // closing something else (the slide menu when not pinned, Export panel, a flyout)
     if (k === "escape") {
       const busy = palette.classList.contains("on") || menu.classList.contains("on")
-        || document.querySelector(".slide-menu.open, .options:not([hidden])");
+        || document.querySelector(".slide-menu.open:not(.pinned), .options:not([hidden])");
       showPalette(false);
       showMenu(false);
       if (!busy) { clear(); setTool(""); }

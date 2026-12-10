@@ -149,17 +149,19 @@ const linkNext = () => {
 };
 linkNext();
 
-// Bottom left: a list icon that opens the slide list (as tall as the window). The slide number
-// ("05e · 12 / 15": the file prefix, then the position in the deck) is only in its tooltip.
+// Bottom left: a list icon and the position in the talk ("12 / 15"), that opens the slide list (as tall as the
+// window). The tooltip adds the file prefix ("05e · 12 / 15").
 const prefix = (f) => f.split("-")[0];
 const dock = document.createElement("div");
 dock.className = "dock";
 const badge = document.createElement("button");
 badge.className = "slide-id";
-badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>';
+badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="slide-pos"></span>';
 const index = slides.indexOf(file);
 const showBadge = () => {
   const id = prefix(file) + (index === -1 ? "" : num(file) ? ` · ${num(file)} / ${talk().length}` : " · hidden");
+  // Next to the icon, where we are in the talk: "2 / 37" ("– / 37" on a hidden slide)
+  badge.querySelector(".slide-pos").textContent = index === -1 ? "" : `${num(file) || "–"} / ${talk().length}`;
   badge.title = `Slides (${id})`;
   badge.setAttribute("aria-label", `Go to slide (now ${id})`);
 };
@@ -404,7 +406,41 @@ pinBtn.addEventListener("click", () => {
 showPin();
 let reopen = false;
 try { reopen = pinned && localStorage.getItem(PIN_OPEN) === "1" && !presenter && !still; } catch {}
-if (reopen) openMenu(true);
+// A pinned list keeps its place from slide to slide: clicking a row does not make it jump to centre the new slide.
+// Saved when leaving the page (per deck and view): the first row in sight and how far it is from the top. Restored
+// on that row, and again while the titles from the script come in and change the rows' heights (first 2 s).
+// Without a saved place, the current slide is centred.
+const SCROLL = `anim-menu-scroll:${deck}`;
+const menuRows = () => [...menu.querySelectorAll(`.menu-${menuView} a`)];
+addEventListener("pagehide", () => {
+  try {
+    if (!pinned || !menu.classList.contains("open")) return sessionStorage.removeItem(SCROLL);
+    const top = menu.getBoundingClientRect().top + menu.querySelector(".menu-head").offsetHeight;
+    const row = menuRows().find((a) => a.getBoundingClientRect().bottom > top);
+    if (row) sessionStorage.setItem(SCROLL, JSON.stringify({ view: menuView, href: row.getAttribute("href"), dy: row.getBoundingClientRect().top - menu.getBoundingClientRect().top }));
+  } catch {}
+});
+if (reopen) {
+  openMenu(true);
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(SCROLL) || "null"); } catch {}
+  const row = saved && saved.view === menuView ? menuRows().find((a) => a.getAttribute("href") === saved.href) : null;
+  const restore = () => {
+    if (row) menu.scrollTop += row.getBoundingClientRect().top - menu.getBoundingClientRect().top - saved.dy;
+    else menu.querySelector(`.menu-${menuView} .current`)?.scrollIntoView({ block: "center" });
+  };
+  // The menu is in the page a few lines below: restore once it is there and laid out
+  requestAnimationFrame(restore);
+  if (row) {
+    const ro = new ResizeObserver(() => restore());
+    ro.observe(menu.querySelector(`.menu-${menuView}`));
+    // until the user scrolls the list, or for 2 s
+    const stop = () => ro.disconnect();
+    setTimeout(stop, 2000);
+    menu.addEventListener("wheel", stop, { once: true });
+    menu.addEventListener("touchstart", stop, { once: true });
+  }
+}
 badge.addEventListener("click", (e) => {
   e.stopPropagation();
   badge.blur();
@@ -1312,13 +1348,12 @@ if (!still) {
   try { setBare(localStorage.getItem(BARE) === "1"); } catch {}
 }
 
-// Step indicator, bottom right (slides with stops only): one square per step, pink for the steps already
-// on screen, grey for those still to come
+// Step indicator, bottom left after the speaker dots (slides with stops only): one square per step, near-black
+// for the steps already on screen, light grey for those still to come
 const steps = document.createElement("div");
 steps.className = "anim-steps";
 steps.setAttribute("aria-hidden", "true");
-// Bottom right, in the same row as the slide list button on the left (before the Notes button, when it shows)
-dockRight.prepend(steps);
+dock.append(steps);
 let stepsShown = "";
 // The step on screen in the slides window (sent over the channel): the notes window highlights that one, not the step
 // of its own copy of the slide, which never gets past the first stop
@@ -1495,7 +1530,7 @@ else {
 }
 
 addEventListener("keydown", (e) => {
-  if (still || e.target.closest?.("textarea, input")) return;
+  if (still || e.target.closest?.('textarea, input:not([type="checkbox"]):not([type="radio"])')) return;
   if (!options.hidden) { if (e.key === "Escape") showOptions(false); return; }
   if (presenter) {
     const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];

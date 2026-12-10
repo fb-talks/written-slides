@@ -98,8 +98,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 }
 .dock button:hover { color: var(--pink); border-color: var(--pink); }
 .dock .notes-toggle { display: grid; place-items: center; padding: 4px 8px; }
-/* The slide list button: a list icon (the slide number only in its tooltip) */
-.dock .slide-id { display: grid; place-items: center; padding: 4px 8px; }
+/* The slide list button: a list icon and the position in the talk (2 / 37) */
+.dock .slide-id { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; }
+.dock .slide-id .slide-pos { font: 500 13px/1 var(--mono); color: #8a93a3; }
+.dock .slide-id .slide-pos:empty { display: none; }
 .dock .slide-id svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dock .slide-id svg circle { fill: currentColor; stroke: none; }
 /* Demo N ↗ (from the 🧪 DEMO line of the slide's section), left of the notes button */
@@ -202,12 +204,14 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .notes-right .notes { left: auto; top: 0; width: 34vw; min-width: 380px; height: auto; border-top: 0; border-left: 1px solid #e3e7ef; box-shadow: -12px 0 32px -24px rgba(0,0,0,.35); }
 .notes-right .notes-body { padding: 4px 24px 32px; }
 
-/* Step indicator (slides with stops): one square per step, pink = on screen, grey = still to come */
-.anim-steps { display: flex; align-items: center; gap: 6px; height: 28px; pointer-events: none; }
+/* Step indicator (slides with stops), bottom left after the speaker dots: one square per step,
+   near-black = on screen, light grey = still to come */
+.anim-steps { display: flex; align-items: center; gap: 6px; height: 28px; margin-left: 6px; pointer-events: none; }
+.dock { align-items: center; }
 .anim-steps:empty { display: none; }
 .dock.dock-right { align-items: center; }
-.anim-steps i { width: 12px; height: 12px; border-radius: 3px; background: #cfd6e3; }
-.anim-steps i.done { background: var(--pink); }
+.anim-steps i { width: 12px; height: 12px; border-radius: 3px; background: #d4d8e0; }
+.anim-steps i.done { background: #1f2430; }
 
 /* Slide menu: as tall as the window, scrolls on its own */
 .slide-menu {
@@ -442,9 +446,10 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .fullscreen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bare .fullscreen, .still .fullscreen { display: none; }
 .draw-bottom .draw-bar, .draw-bottom .draw-launcher {
-  top: auto; right: auto; bottom: calc(14px + var(--notes-h, 0px)); left: calc(var(--menu-w, 0px) + (100vw - var(--notes-w, 0px) - var(--menu-w, 0px)) / 2); transform: translateX(-50%);
+  /* At the bottom: bottom right, just left of the notes buttons (--draw-right, set by draw.js from their width) */
+  top: auto; left: auto; right: var(--draw-right, 24px); bottom: calc(20px + var(--notes-h, 0px)); transform: none;
 }
-.draw-bottom .draw-bar { flex-direction: row; max-height: none; max-width: calc(100vw - var(--notes-w, 0px) - var(--menu-w, 0px) - 360px); overflow: auto hidden; }
+.draw-bottom .draw-bar { flex-direction: row; max-height: none; max-width: calc(100vw - var(--draw-right, 24px) - var(--menu-w, 0px) - 360px); overflow: auto hidden; }
 .draw-bottom .draw-bar hr { width: 0; height: 24px; margin: 0 4px; border-top: 0; border-left: 1px solid #e3e7ef; }
 .draw-bottom .draw-top { order: 99; width: auto; align-self: flex-start; margin: -4px -4px 0 2px; }
 .draw-bottom .draw-palette { flex-direction: row; }
@@ -453,6 +458,9 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
   border-radius: 16px; background: rgba(255,255,255,.95); border: 1px solid #e3e7ef; box-shadow: 0 16px 40px -20px rgba(0,0,0,.45);
 }
 .draw-open .draw-bar { display: flex; }
+/* Size (SM / MD / LG in the settings): the toolbar scaled from its top right (right) or bottom right (bottom) corner */
+.draw-bar { transform: scale(var(--draw-scale, 1)); transform-origin: top right; }
+.draw-bottom .draw-bar { transform: scale(var(--draw-scale, 1)); transform-origin: bottom right; }
 .draw-open .draw-launcher { display: none; }
 .draw-bar button, .draw-launcher {
   flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
@@ -566,6 +574,15 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .draw-menu span { flex: 1; }
 .draw-menu kbd { font: 600 11px var(--mono); color: #9ca3af; }
 .draw-menu hr { width: auto; margin: 4px 6px; border: 0; border-top: 1px solid #e3e7ef; }
+/* Position: the label, then two icons (toolbar on the right / at the bottom), the current one lit */
+.draw-pos { display: flex; align-items: center; gap: 6px; padding: 6px 10px; }
+.draw-pos span { flex: 1; }
+.draw-menu .draw-pos button { width: auto; padding: 5px; border: 1px solid #e3e7ef; border-radius: 8px; }
+.draw-menu .draw-pos button:hover { background: var(--stage); }
+.draw-menu .draw-pos button.on { border-color: var(--pink); background: var(--pink-bg); }
+.draw-menu .draw-pos button.on svg { stroke: var(--pink); }
+.draw-menu .draw-size button { min-width: 32px; padding: 5px 6px; font: 600 11px var(--mono); color: #6b7280; text-align: center; justify-content: center; }
+.draw-menu .draw-size button.on { color: var(--pink); }
 /* On / off switch */
 .draw-switch input { position: absolute; opacity: 0; pointer-events: none; }
 .draw-switch i { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: #cfd6e3; transition: background .2s; }
