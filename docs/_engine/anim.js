@@ -9,8 +9,8 @@
 //   Stops: "⏸ 6.0s" above a spoken part in the script = the slide waits there (set them from the notes editor:
 //   slider + markers); without any, data-stops="0.26,0.5" on .frame (fractions of the loop). → / PageDown
 //   or Space to go on (not the mouse: it is for pointing and drawing) (→ while a step is playing jumps to the end of that step)
-//   H = hide / show the on-screen controls (slide number, play button), remembered across slides
-//   N = open / close the speaker notes (bottom or right panel: the two buttons in the dock) · click the slide number = jump to any slide
+//   H = hide / show the on-screen controls (slide list button, play button), remembered across slides
+//   N = open / close the speaker notes (bottom or right panel: the two buttons in the dock) · click the list icon = jump to any slide
 //   Slides with stops show one square per step, bottom right: pink = on screen, grey = still to come
 //   P = open the speaker notes in their own window (e.g. a second monitor), kept in sync with the slides
 //   F = full screen (also the button bottom right)
@@ -67,14 +67,15 @@ const channel = !still && "BroadcastChannel" in window ? new BroadcastChannel(`a
 const send = (msg) => channel?.postMessage(msg);
 
 // With the notes open the slide is scaled into the space above the panel
-// (or, with the notes on the right, into the space left of them)
+// (or, with the notes on the right, into the space left of them); a pinned slide list pushes it right
 let notesHeight = 0;
 let notesWidth = 0;
+let menuWidth = 0;
 const fit = () => {
-  const w = innerWidth - notesWidth;
+  const w = innerWidth - notesWidth - menuWidth;
   const h = innerHeight - notesHeight;
   const s = Math.min(w / 1920, h / 1080);
-  frame.style.left = `${w / 2}px`;
+  frame.style.left = `${menuWidth + w / 2}px`;
   frame.style.top = `${h / 2}px`;
   frame.style.transform = `translate(-50%, -50%) scale(${s})`;
 };
@@ -148,17 +149,19 @@ const linkNext = () => {
 };
 linkNext();
 
-// Slide number, bottom left: "05e · 12 / 15" (the file prefix, then the position in the deck).
-// Clicking it opens the slide list, as tall as the window.
+// Bottom left: a list icon that opens the slide list (as tall as the window). The slide number
+// ("05e · 12 / 15": the file prefix, then the position in the deck) is only in its tooltip.
 const prefix = (f) => f.split("-")[0];
 const dock = document.createElement("div");
 dock.className = "dock";
 const badge = document.createElement("button");
 badge.className = "slide-id";
-badge.setAttribute("aria-label", "Go to slide");
+badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>';
 const index = slides.indexOf(file);
 const showBadge = () => {
-  badge.textContent = prefix(file) + (index === -1 ? "" : num(file) ? ` · ${num(file)} / ${talk().length}` : " · hidden");
+  const id = prefix(file) + (index === -1 ? "" : num(file) ? ` · ${num(file)} / ${talk().length}` : " · hidden");
+  badge.title = `Slides (${id})`;
+  badge.setAttribute("aria-label", `Go to slide (now ${id})`);
 };
 showBadge();
 // DRAFT / TO REMOVE / HIDDEN, top left of the slide area (not in the exports)
@@ -202,7 +205,7 @@ sideToggle.addEventListener("click", () => {
   setNotes(true);
 });
 dock.append(badge);
-// Next to the slide number: a dot per speaker of this slide, in their colour (decks with two or more speakers)
+// Next to the slide list button: a dot per speaker of this slide, in their colour (decks with two or more speakers)
 const SPEAKERS = typeof speakers === "object" && Array.isArray(speakers) ? speakers.filter((s) => s && s.id) : [];
 const AUTHOR = typeof slideAuthor === "object" && slideAuthor ? { ...slideAuthor } : {};
 const authorsOf = (f) => (AUTHOR[f] === "both" ? SPEAKERS : SPEAKERS.filter((s) => s.id === AUTHOR[f]));
@@ -249,6 +252,8 @@ const AUTHOR_DOT = '<span class="row-author" role="button" tabindex="-1"></span>
 menu.innerHTML = '<div class="menu-head">'
   + '<button data-view="list" title="List" aria-label="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>'
   + '<button data-view="cards" title="Cards" aria-label="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></button>'
+  // Pin: the list stays open beside the slide (which moves right) while you use it, also on the next slides
+  + '<button class="menu-pin" title="Pin the list beside the slide" aria-label="Pin the list" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6"/></svg></button>'
   // Show: which slides of the list (both views) appear, by status; remembered per deck
   + '<div class="menu-show">'
   + '<label><input type="checkbox" data-show="hidden" checked>Hidden</label>'
@@ -264,20 +269,20 @@ statusPop.setAttribute("role", "menu");
 menu.append(statusPop);
 menu.classList.toggle("has-authors", SPEAKERS.length > 1);
 // Numbers, tags and dimming of every row and card, from the status
-// Footer of the list (decks with two or more speakers): how many slides of the talk (hidden ones left out) each
-// speaker presents, how many both/all do and how many have no author yet
+// Footer of the list (decks with two or more speakers), one line: per speaker (their dot, the name in the tooltip)
+// and for both/all, how many slides of the talk they present; right, the slides in the talk / all the slides
 const menuFoot = Object.assign(document.createElement("div"), { className: "menu-foot", hidden: SPEAKERS.length < 2 });
 menu.append(menuFoot);
+const escAttr = (t) => t.replace(/[<&"]/g, (c) => ({ "<": "&lt;", "&": "&amp;", "\"": "&quot;" })[c]);
 const showFoot = () => {
   if (SPEAKERS.length < 2) return;
   const inTalk = talk();
   const count = (v) => inTalk.filter((f) => (AUTHOR[f] ?? "") === v).length;
   const dot = (list) => `<span class="author-mini">${list.map((w) => `<i style="background: ${w.color}"></i>`).join("")}</span>`;
-  const parts = [...SPEAKERS.map((w) => [dot([w]), w.name.split(" ")[0], count(w.id)]),
-    [dot(SPEAKERS), SPEAKERS.length > 2 ? "All" : "Both", count("both")],
-    ['<span class="row-author none">?</span>', "No author", inTalk.filter((f) => !authorsOf(f).length).length]];
-  menuFoot.innerHTML = parts.map(([icon, label, n]) => `<span class="foot-item">${icon}${label.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))} <b>${n}</b></span>`).join("")
-    + `<span class="foot-total">${inTalk.length} in the talk</span>`;
+  const parts = [...SPEAKERS.map((w) => [dot([w]), w.name, count(w.id)]),
+    [dot(SPEAKERS), SPEAKERS.length > 2 ? "All" : "Both", count("both")]];
+  menuFoot.innerHTML = parts.map(([icon, label, n]) => `<span class="foot-item" title="${escAttr(label)}">${icon}<b>${n}</b></span>`).join("")
+    + `<span class="foot-total" title="Slides in the talk / all the slides (hidden ones too)"><b>${inTalk.length}</b> / ${slides.length}</span>`;
 };
 const markMenu = () => { showFoot(); menu.querySelectorAll(".menu-list a, .menu-cards a").forEach((a) => {
   const f = a.getAttribute("href");
@@ -357,16 +362,55 @@ menu.querySelectorAll("[data-show]").forEach((c) => {
     try { localStorage.setItem(SHOW, JSON.stringify(shown)); } catch {}
   });
 });
+// Pinned (the pin in the menu head, remembered): the list pushes the slide right instead of covering it, a click
+// on the slide does not close it, and it is open again on the next slide (unless closed with the list icon)
+const PIN = "anim-menu-pin";
+const PIN_OPEN = "anim-menu-pin-open";
+let pinned = false;
+try { pinned = localStorage.getItem(PIN) === "1"; } catch {}
+const pinBtn = menu.querySelector(".menu-pin");
+// The room the pinned list takes (0 when closed, not pinned, hidden with H, or in the notes window)
+const layoutMenu = () => {
+  const w = pinned && menu.classList.contains("open") ? menu.offsetWidth : 0;
+  if (w === menuWidth) return;
+  menuWidth = w;
+  document.documentElement.style.setProperty("--menu-w", `${w}px`);
+  fit();
+  dispatchEvent(new Event("anim-layout"));
+};
+new ResizeObserver(layoutMenu).observe(menu);
 const openMenu = (on) => {
   menu.classList.toggle("open", on);
   if (on) setView(menuView);
+  if (pinned) try { on ? localStorage.setItem(PIN_OPEN, "1") : localStorage.removeItem(PIN_OPEN); } catch {}
+  layoutMenu();
 };
+const showPin = () => {
+  menu.classList.toggle("pinned", pinned);
+  pinBtn.classList.toggle("on", pinned);
+  pinBtn.setAttribute("aria-pressed", String(pinned));
+  pinBtn.title = pinned ? "Unpin: the list closes when you click the slide" : "Pin the list beside the slide";
+};
+pinBtn.addEventListener("click", () => {
+  pinBtn.blur();
+  pinned = !pinned;
+  showPin();
+  try {
+    pinned ? localStorage.setItem(PIN, "1") : localStorage.removeItem(PIN);
+    pinned && menu.classList.contains("open") ? localStorage.setItem(PIN_OPEN, "1") : localStorage.removeItem(PIN_OPEN);
+  } catch {}
+  layoutMenu();
+});
+showPin();
+let reopen = false;
+try { reopen = pinned && localStorage.getItem(PIN_OPEN) === "1" && !presenter && !still; } catch {}
+if (reopen) openMenu(true);
 badge.addEventListener("click", (e) => {
   e.stopPropagation();
   badge.blur();
   openMenu(!menu.classList.contains("open"));
 });
-addEventListener("click", (e) => { if (!menu.contains(e.target)) openMenu(false); });
+addEventListener("click", (e) => { if (!pinned && !menu.contains(e.target)) openMenu(false); });
 
 // Deck bar: a thin line along the top of the slide area, filled up to this slide. Near it a thumb and a
 // tooltip show the slide under the pointer (number and title); click or drag it to jump to another slide.
@@ -414,7 +458,7 @@ document.body.append(deckBar);
     const r = track.getBoundingClientRect();
     const half = tip.offsetWidth / 2;
     const x = r.left + (i / last()) * r.width;
-    tip.style.left = `${Math.min(innerWidth - notesWidth - half - 8, Math.max(half + 8, x))}px`;
+    tip.style.left = `${Math.min(innerWidth - notesWidth - half - 8, Math.max(menuWidth + half + 8, x))}px`;
   };
   let dragging = false;
   // Back on this slide: fill and thumb only. The tooltip stays where it is while it fades out (moving it to this
@@ -1273,7 +1317,7 @@ if (!still) {
 const steps = document.createElement("div");
 steps.className = "anim-steps";
 steps.setAttribute("aria-hidden", "true");
-// Bottom right, in the same row as the slide number on the left (before the Notes button, when it shows)
+// Bottom right, in the same row as the slide list button on the left (before the Notes button, when it shows)
 dockRight.prepend(steps);
 let stepsShown = "";
 // The step on screen in the slides window (sent over the channel): the notes window highlights that one, not the step
@@ -1466,7 +1510,7 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     ended ? restart() : held ? proceed() : togglePause();
   } else if (e.key === "Escape") {
-    openMenu(false);
+    if (!pinned) openMenu(false);
   } else if (e.key === "n" || e.key === "N") {
     setNotes(!document.documentElement.classList.contains("notes-open"));
   } else if ((e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey) {

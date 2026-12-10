@@ -86,9 +86,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 .title-overlay .dim { opacity: .45; }
 
 
-/* Outside .frame: bottom left the slide number (opens the slide menu), bottom right Notes and ↗ */
+/* Outside .frame: bottom left the slide list button (opens the slide menu), bottom right Notes and ↗ */
 .dock {
-  position: fixed; left: 24px; bottom: calc(20px + var(--notes-h, 0px)); z-index: 50; display: flex; gap: 6px;
+  position: fixed; left: calc(24px + var(--menu-w, 0px)); bottom: calc(20px + var(--notes-h, 0px)); z-index: 50; display: flex; gap: 6px;
 }
 .dock.dock-right { left: auto; right: calc(24px + var(--notes-w, 0px)); }
 .dock button {
@@ -98,6 +98,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 }
 .dock button:hover { color: var(--pink); border-color: var(--pink); }
 .dock .notes-toggle { display: grid; place-items: center; padding: 4px 8px; }
+/* The slide list button: a list icon (the slide number only in its tooltip) */
+.dock .slide-id { display: grid; place-items: center; padding: 4px 8px; }
+.dock .slide-id svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock .slide-id svg circle { fill: currentColor; stroke: none; }
 /* Demo N ↗ (from the 🧪 DEMO line of the slide's section), left of the notes button */
 .dock .dock-demo { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.85); border: 1px solid var(--pink); color: var(--pink); font: 600 14px/1 var(--mono); text-decoration: none; }
 .dock .dock-demo:hover { background: var(--pink); color: #fff; }
@@ -106,7 +110,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 .slide-author { display: flex; align-items: center; gap: 4px; padding: 0 2px; }
 .slide-author[hidden] { display: none; }
 .slide-author i, .author-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
-.slide-author i + i { margin-left: -8px; }
+/* big enough to read from a distance */
+.slide-author i { width: 20px; height: 20px; border-width: 2.5px; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.15); }
+.slide-author i + i { margin-left: -9px; }
 /* Author button in the notes head: the person icon, with the speakers' dots at its corner */
 .notes-author[hidden] { display: none; }
 .notes-author-btn { position: relative; }
@@ -220,19 +226,23 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
   font: 500 13px var(--mono); cursor: pointer;
 }
 .menu-head button.on { border-color: var(--pink); background: var(--pink-bg); color: var(--pink); }
-.menu-head { flex-wrap: wrap; align-items: center; }
+.menu-head { flex-wrap: nowrap; align-items: center; padding-left: 14px; padding-right: 14px; }
 /* List and Cards: two icons */
-.menu-head button[data-view] { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; }
+.menu-head button[data-view], .menu-head .menu-pin { display: grid; place-items: center; flex: none; width: 32px; height: 30px; padding: 0; }
+.menu-head .menu-pin { margin-left: 4px; }
+.menu-head .menu-pin svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Pinned: beside the slide, no shadow over it */
+.slide-menu.pinned { box-shadow: none; }
 .menu-head button[data-view] svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .menu-head button[data-view] circle { fill: currentColor; stroke: none; }
 /* Show: hidden / draft / to remove, after List and Cards (on a row of their own when there is no room) */
-.menu-show { display: flex; align-items: center; gap: 12px; margin-left: auto; padding-left: 8px; font: 500 12px var(--mono); color: #6b7280; }
-.menu-show label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.menu-show { display: flex; align-items: center; gap: 9px; margin-left: auto; padding-left: 6px; font: 500 11.5px var(--mono); color: #6b7280; white-space: nowrap; }
+.menu-show label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .menu-show input { margin: 0; accent-color: var(--pink); cursor: pointer; }
 .slide-menu.no-hidden a.is-hidden, .slide-menu.no-draft a.is-draft, .slide-menu.no-remove a.is-remove { display: none; }
-/* Footer of the slide list: slides per speaker (decks with two or more speakers) */
+/* Footer of the slide list, one line: slides per speaker (decks with two or more speakers), then talk / all */
 .menu-foot {
-  position: sticky; bottom: -12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  position: sticky; bottom: -12px; z-index: 2; display: flex; flex-wrap: nowrap; align-items: center; gap: 16px;
   margin: 8px 0 -12px; padding: 12px 20px; background: #fff; border-top: 1px solid #eef0f4;
   font: 500 13px var(--sans); color: #4b5563;
 }
@@ -243,7 +253,8 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .menu-foot .author-mini i { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
 .menu-foot .author-mini i + i { margin-left: -6px; }
 .menu-foot .row-author.none { display: inline-flex; width: 14px; height: 14px; }
-.menu-foot .foot-total { margin-left: auto; color: #9aa3b2; font: 500 12px var(--mono); }
+.menu-foot .foot-total { margin-left: auto; color: #9aa3b2; font: 500 13px var(--mono); white-space: nowrap; }
+.menu-foot .foot-total b { color: var(--pink); font: 700 17px var(--mono); }
 .menu-cards { display: none; }
 .slide-menu.cards { width: 760px; }
 .slide-menu.cards .menu-list { display: none; }
@@ -272,7 +283,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 
 /* Speaker notes, read from the video script: bottom panel, the slide is scaled above it */
 .notes {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: 45vh; overflow-y: auto;
+  position: fixed; left: var(--menu-w, 0px); right: 0; bottom: 0; z-index: 40; height: 45vh; overflow-y: auto;
   background: #fff; border-top: 1px solid #e3e7ef; box-shadow: 0 -12px 32px -24px rgba(0,0,0,.35);
   font: 17px/1.55 var(--sans); color: var(--ink); display: none;
 }
@@ -352,7 +363,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 
 /* Video slides (a <video> in .frame): player bar bottom centre, outside .frame — play / pause / rewind, draggable progress */
 .vbar {
-  position: fixed; left: 50%; bottom: calc(20px + var(--notes-h, 0px)); z-index: 50; transform: translateX(calc(-50% - var(--notes-w, 0px) / 2));
+  position: fixed; left: 50%; bottom: calc(20px + var(--notes-h, 0px)); z-index: 50; transform: translateX(calc(-50% - var(--notes-w, 0px) / 2 + var(--menu-w, 0px) / 2));
   display: flex; align-items: center; gap: 14px; width: min(760px, 52vw); padding: 8px 16px 8px 8px; border-radius: 999px;
   background: rgba(255,255,255,.9); border: 1px solid #e3e7ef; box-shadow: 0 4px 18px rgba(0,0,0,.12);
 }
@@ -431,9 +442,9 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .fullscreen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bare .fullscreen, .still .fullscreen { display: none; }
 .draw-bottom .draw-bar, .draw-bottom .draw-launcher {
-  top: auto; right: auto; bottom: calc(14px + var(--notes-h, 0px)); left: calc((100vw - var(--notes-w, 0px)) / 2); transform: translateX(-50%);
+  top: auto; right: auto; bottom: calc(14px + var(--notes-h, 0px)); left: calc(var(--menu-w, 0px) + (100vw - var(--notes-w, 0px) - var(--menu-w, 0px)) / 2); transform: translateX(-50%);
 }
-.draw-bottom .draw-bar { flex-direction: row; max-height: none; max-width: calc(100vw - var(--notes-w, 0px) - 360px); overflow: auto hidden; }
+.draw-bottom .draw-bar { flex-direction: row; max-height: none; max-width: calc(100vw - var(--notes-w, 0px) - var(--menu-w, 0px) - 360px); overflow: auto hidden; }
 .draw-bottom .draw-bar hr { width: 0; height: 24px; margin: 0 4px; border-top: 0; border-left: 1px solid #e3e7ef; }
 .draw-bottom .draw-top { order: 99; width: auto; align-self: flex-start; margin: -4px -4px 0 2px; }
 .draw-bottom .draw-palette { flex-direction: row; }
@@ -526,7 +537,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 
 /* Phones: smaller controls, closer to the corners, so they cover less of the scaled-down slide */
 @media (max-width: 900px), (max-height: 500px) {
-  .dock { left: 8px; bottom: calc(8px + var(--notes-h, 0px)); gap: 4px; }
+  .dock { left: calc(8px + var(--menu-w, 0px)); bottom: calc(8px + var(--notes-h, 0px)); gap: 4px; }
   .dock.dock-right { left: auto; right: 8px; }
   .dock button { padding: 4px 8px; font-size: 11px; background: rgba(255,255,255,.7); }
 }
@@ -570,7 +581,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 /* Deck bar: a thin line at the top of the slide area (where the slide is, not over the notes); near it
    it thickens, a thumb and a tooltip with the slide number and title appear; drag to change slide */
 .deck-bar {
-  position: fixed; left: 0; right: var(--notes-w, 0px); top: 0; z-index: 57;
+  position: fixed; left: var(--menu-w, 0px); right: var(--notes-w, 0px); top: 0; z-index: 57;
   height: 18px; display: flex; align-items: flex-start; cursor: pointer; touch-action: none;
 }
 .deck-track { position: relative; flex: 1; height: 3px; background: color-mix(in srgb, var(--pink) 14%, transparent); transition: height .15s; }
@@ -602,7 +613,7 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
    list a tag, hidden rows dimmed (still readable), and ⋮ on each row / card to change it (dev server only) */
 .slide-flag { display: none; }
 .slide-flag.is-draft, .slide-flag.is-remove, .slide-flag.is-hidden {
-  display: block; position: fixed; left: 18px; top: 18px; z-index: 45; padding: 7px 14px 6px; border-radius: 8px;
+  display: block; position: fixed; left: calc(18px + var(--menu-w, 0px)); top: 18px; z-index: 45; padding: 7px 14px 6px; border-radius: 8px;
   font: 800 17px/1 var(--sans); letter-spacing: 2.5px; color: #fff; pointer-events: auto; cursor: default;
   box-shadow: 0 6px 18px -6px rgba(0,0,0,.35);
 }

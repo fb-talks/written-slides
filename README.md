@@ -44,10 +44,10 @@ Each deck keeps its own settings in `docs/<talk>/slides/_shared/anim.js`: slide 
 - **Deck list** (`npm run slides`, and the online index): one card per deck with a preview, the title (from the
   first slide's `<title>`), the slides in the talk and by status, the last edit and the scripts. Built by
   `.claude/skills/anim-slides-shared/scripts/deck-list.mjs` for both.
-- **Slide list** (the slide number, bottom left): list or cards (the two icons), Hidden / Draft / To remove checkboxes
+- **Slide list** (the list icon bottom left; the slide number is in its tooltip): list or cards (the two icons), a pin that keeps it open beside the slide (the slide moves right; remembered), Hidden / Draft / To remove checkboxes
   (saved per deck in the browser), the status of each slide, and, in decks with two or more speakers, a dot in the
   colour of who presents each slide (a black **?** when nobody is set; click it to change the author) and a footer
-  with the slides per speaker.
+  with the slides per speaker (by colour) and the slides in the talk / all the slides.
 - **Notes** (N): the speaker notes from the script. In the head: the author, the status badge (Approved, Draft,
   To remove, Hidden) and **⋮** with Title, Export (O), notes at the bottom / on the right, notes in a new window (P).
   With the notes closed, ↗ next to the notes icon (bottom right) opens them in a new window.
