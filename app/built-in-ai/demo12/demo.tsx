@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getProofreader, type DownloadProgressEvent, type ProofreadResult, type Proofreader } from "../_lib/ai";
-import { DemoHeader, NotSupported, box, button, errorText, TrialNotice, chip, field, page } from "../_lib/ui";
+import { getProofreader, type ProofreadResult, type Proofreader } from "../_lib/ai";
+import { DemoHeader, ModelStatus, NotSupported, box, button, errorText, TrialNotice, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
 
 const samples = [
   "I seen him yesterday at the store, and he bought two loafs of bread.",
@@ -38,7 +38,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [text, setText] = useState(samples[0]);
   const [checked, setChecked] = useState("");
   const [result, setResult] = useState<ProofreadResult>();
-  const [progress, setProgress] = useState<number>();
+  // the model: availability() every 2 s, and the download progress while create() waits
+  const state = useAvailability(() => getProofreader()?.availability({ expectedInputLanguages: ["en"] }));
+  const download = useDownload();
   const [ms, setMs] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -51,12 +53,11 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setError("");
     setResult(undefined);
     try {
-      proofreader.current ??= await P.create({
-        expectedInputLanguages: ["en"],
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => setProgress((e as DownloadProgressEvent).loaded));
-        },
-      });
+      proofreader.current ??= await download.create(
+        "Proofreader",
+        (monitor) => P.create({ expectedInputLanguages: ["en"], monitor }),
+        () => P.availability({ expectedInputLanguages: ["en"] }),
+      );
       const t0 = performance.now();
       const r = await proofreader.current.proofread(text);
       setMs(Math.round(performance.now() - t0));
@@ -92,11 +93,12 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className={field} />
           <div className="flex flex-wrap items-center gap-3">
             <button className={button} onClick={proofread} disabled={busy || !text.trim()}>
-              {busy ? (progress !== undefined && progress < 1 ? `Downloading ${Math.round(progress * 100)}%…` : "Proofreading…") : "Proofread"}
+              {download.label ?? (busy ? "Proofreading…" : "Proofread")}
             </button>
             {ms !== undefined && <span className="text-sm text-zinc-500">{ms} ms</span>}
           </div>
         </div>
+        {state && <ModelStatus label="Proofreader.availability()" state={state} download={download} />}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         {result && (

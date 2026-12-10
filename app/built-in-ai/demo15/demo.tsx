@@ -2,7 +2,13 @@
 
 import { useRef, useState } from "react";
 import { getLanguageModel, readStream } from "../_lib/ai";
-import { DemoHeader, box, button, errorText, chip, field, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, box, button, errorText, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
+
+// Text and images in, text out: the inputs of create() and availability()
+const imageIO = {
+  expectedInputs: [{ type: "text" as const, languages: ["en"] }, { type: "image" as const }],
+  expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
+};
 
 // The photos of the project (public/samples), or one of yours
 const samples = ["/samples/dog.jpg", "/samples/pug.jpg", "/samples/cars.jpg", "/samples/objects.jpg"];
@@ -17,6 +23,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const img = useRef<HTMLImageElement>(null);
+  // the model: availability() every 2 s, and the download progress while create() waits
+  const state = useAvailability(() => getLanguageModel()?.availability(imageIO));
+  const download = useDownload();
 
   async function ask() {
     const LM = getLanguageModel();
@@ -27,10 +36,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setMs(undefined);
     try {
       await img.current.decode();
-      const session = await LM.create({
-        expectedInputs: [{ type: "text", languages: ["en"] }, { type: "image" }],
-        expectedOutputs: [{ type: "text", languages: ["en"] }],
-      });
+      const session = await download.create("LanguageModel", (monitor) => LM.create({ ...imageIO, monitor }), () => LM.availability(imageIO));
       const t0 = performance.now();
       await readStream(
         session.promptStreaming([{ role: "user", content: [{ type: "text", value: question }, { type: "image", value: img.current }] }]),
@@ -77,8 +83,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           </div>
           <textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} className={field} />
           <button className={`${button} self-start`} onClick={ask} disabled={busy || !question.trim()}>
-            {busy ? "Looking…" : "Ask"}
+            {download.label ?? (busy ? "Looking…" : "Ask")}
           </button>
+          {state && <ModelStatus label="LanguageModel.availability({ text + image })" state={state} download={download} />}
           {error && <p className="text-sm text-red-600">{error}</p>}
           {(answer || busy) && (
             <p className={`${box} whitespace-pre-wrap text-sm`}>

@@ -8,9 +8,8 @@ import {
   type Decision,
   type DecisionModel,
   type DecisionSchema,
-  type DownloadProgressEvent,
 } from "../_lib/ai";
-import { AvailabilityStates, DemoHeader, box, button, errorText, chip, field, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, box, button, errorText, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
 
 // Three questions on one support message, answered in a single pass: a choice, a score and a yes/no
 const schema: DecisionSchema = {
@@ -104,7 +103,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
 
   const [text, setText] = useState(samples[0]);
   const [result, setResult] = useState<Record<string, Decision>>();
-  const [progress, setProgress] = useState<number>();
+  // availability() every 2 s (the state above only tells whether the API is there), and the download while create() waits
+  const live = useAvailability(() => getDecisionModel()?.availability(schema));
+  const download = useDownload();
   const [ms, setMs] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -117,12 +118,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setError("");
     setResult(undefined);
     try {
-      model.current ??= await D.create({
-        ...schema,
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => setProgress((e as DownloadProgressEvent).loaded));
-        },
-      });
+      model.current ??= await download.create("DecisionModel", (monitor) => D.create({ ...schema, monitor }), () => D.availability(schema));
       setState("available");
       const t0 = performance.now();
       const r = await model.current.decide(text);
@@ -158,10 +154,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           , which adds it to every page.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-mono text-sm text-zinc-500">availability(schema)</span>
-          <AvailabilityStates value={state} />
-        </div>
+        <ModelStatus label="DecisionModel.availability(schema)" state={live ?? state} download={download} />
       )}
 
       <section className="flex flex-col gap-4">
@@ -177,7 +170,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className={field} />
           <div className="flex flex-wrap items-center gap-3">
             <button className={button} onClick={decide} disabled={busy || !text.trim() || state === "missing" || state === "unavailable"}>
-              {busy ? (progress !== undefined && progress < 1 ? `Downloading ${Math.round(progress * 100)}%…` : "Deciding…") : "Decide"}
+              {download.label ?? (busy ? "Deciding…" : "Decide")}
             </button>
             {ms !== undefined && <span className="text-sm text-zinc-500">{ms} ms</span>}
             <span className="text-sm text-zinc-500">threshold {THRESHOLD}</span>

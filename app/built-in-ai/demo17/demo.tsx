@@ -10,13 +10,11 @@ import {
   languageName,
   readStream,
   type Correction,
-  type DownloadMonitor,
-  type DownloadProgressEvent,
   type LanguageDetector,
   type RewriterOptions,
   type WriterOptions,
 } from "../_lib/ai";
-import { DemoHeader, errorText, field, page } from "../_lib/ui";
+import { DemoHeader, DownloadCard, errorText, field, page, useDownload } from "../_lib/ui";
 
 // The text the editor starts with: in English, the language Writer, Rewriter and Proofreader know best;
 // it has a few mistakes for the Proofreader, and Translate turns it into Italian
@@ -66,13 +64,6 @@ function rangeAt(el: HTMLElement, start: number, end: number) {
   return null;
 }
 
-// The download progress of a model, for every create() call of the editor
-const watch = (setProgress: (p: number | undefined) => void) => (m: DownloadMonitor) =>
-  m.addEventListener("downloadprogress", (e) => {
-    const loaded = (e as DownloadProgressEvent).loaded;
-    setProgress(loaded < 1 ? loaded : undefined);
-  });
-
 type Found = { block: HTMLElement; text: string; c: Correction };
 
 export default function Demo({ code }: { code: React.ReactNode }) {
@@ -89,7 +80,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [words, setWords] = useState(0);
   const [formats, setFormats] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(""); // what the AI is doing, "" when idle
-  const [progress, setProgress] = useState<number>();
+  // every create() of the editor goes through download: the progress of a model download, in the card under the editor
+  const download = useDownload();
+  const progress = download.creating && download.progress !== undefined && download.progress < 1 ? download.progress : undefined;
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
@@ -124,7 +117,8 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     if (!D) return;
     setDetecting(true);
     try {
-      detector.current ??= await D.create({ monitor: watch(setProgress) });
+      // no availability() check here: on a keystroke there is no user gesture, so a model to download fails fast
+      detector.current ??= await download.create("LanguageDetector", (monitor) => D.create({ monitor }));
       const [top] = await detector.current.detect(text);
       setLang(top && top.detectedLanguage !== "und" ? { code: top.detectedLanguage, confidence: top.confidence } : null);
     } catch {
@@ -169,7 +163,8 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     const T = getTranslator();
     if (!T || !editor.current || !lang) return;
     await run("Translating", async () => {
-      const translator = await T.create({ sourceLanguage: lang.code, targetLanguage: "it", monitor: watch(setProgress) });
+      const pair = { sourceLanguage: lang.code, targetLanguage: "it" };
+      const translator = await download.create("Translator", (monitor) => T.create({ ...pair, monitor }), () => T.availability(pair));
       for (const block of textBlocks(editor.current!)) {
         const source = block.textContent ?? "";
         block.textContent = "";
@@ -204,15 +199,15 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     if (!R) return setError("The Rewriter API is not in this browser: chrome://flags/#rewriter-api.");
     const language = writingLanguage(lang?.code);
     await run("Rewriting", async () => {
-      const rewriter = await R.create({
+      const options: RewriterOptions = {
         ...rewriteOptions,
         format: "plain-text",
         expectedInputLanguages: [language],
         expectedContextLanguages: ["en"],
         outputLanguage: language,
         sharedContext: "A text written in a rich text editor.",
-        monitor: watch(setProgress),
-      });
+      };
+      const rewriter = await download.create("Rewriter", (monitor) => R.create({ ...options, monitor }), () => R.availability(options));
       setPreview("");
       await readStream(rewriter.rewriteStreaming(rewrite.source, { context: instructions || undefined }), setPreview);
       rewriter.destroy();
@@ -243,7 +238,8 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     const P = getProofreader();
     if (!P || !editor.current) return;
     await run("Proofreading", async () => {
-      const proofreader = await P.create({ expectedInputLanguages: [writingLanguage(lang?.code)], monitor: watch(setProgress) });
+      const options = { expectedInputLanguages: [writingLanguage(lang?.code)] };
+      const proofreader = await download.create("Proofreader", (monitor) => P.create({ ...options, monitor }), () => P.availability(options));
       const all: Found[] = [];
       for (const block of textBlocks(editor.current!)) {
         const text = block.textContent ?? "";
@@ -301,15 +297,15 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     if (!W || !editor.current) return setError("The Writer API is not in this browser: chrome://flags/#writer-api.");
     writerDialog.current?.close();
     await run("Writing", async () => {
-      const writer = await W.create({
+      const options: WriterOptions = {
         tone: brief.tone,
         length: brief.length,
         format: "plain-text",
         expectedInputLanguages: ["en"],
         expectedContextLanguages: ["en"],
         outputLanguage: "en",
-        monitor: watch(setProgress),
-      });
+      };
+      const writer = await download.create("Writer", (monitor) => W.create({ ...options, monitor }), () => W.availability(options));
       // the draft goes into its own block, filled as it is written
       const target = document.createElement("div");
       if (brief.insert === "replace") editor.current!.replaceChildren(target);
@@ -333,7 +329,6 @@ export default function Demo({ code }: { code: React.ReactNode }) {
       setError(errorText(e));
     } finally {
       setBusy("");
-      setProgress(undefined);
     }
   }
 
@@ -468,6 +463,8 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> on-device</span>
         </div>
       </section>
+
+      <DownloadCard download={download} />
 
       <p className="text-sm text-zinc-500">
         Tip: select a sentence before <b>Rewrite…</b> to rewrite only that part. Try typing a few words in another language and watch the badge.

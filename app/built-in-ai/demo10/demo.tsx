@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { englishWriting, getWriter, readStream, type WriterOptions } from "../_lib/ai";
-import { DemoHeader, NotSupported, box, button, errorText, TrialNotice, chip, field, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, NotSupported, box, button, errorText, TrialNotice, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
 
 type Options = Required<Pick<WriterOptions, "tone" | "format" | "length">>;
 
@@ -33,6 +33,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [ms, setMs] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // the model: availability() with the options of create(), and the download progress while create() waits
+  const state = useAvailability(() => getWriter()?.availability({ ...englishWriting, ...options }), JSON.stringify(options));
+  const download = useDownload();
 
   async function write() {
     const W = getWriter();
@@ -42,7 +45,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setOutput("");
     setMs(undefined);
     try {
-      const writer = await W.create({ ...englishWriting, ...options });
+      const writer = await download.create("Writer", (monitor) => W.create({ ...englishWriting, ...options, monitor }), () => W.availability({ ...englishWriting, ...options }));
       const t0 = performance.now();
       await readStream(writer.writeStreaming(task, { context }), setOutput);
       setMs(Math.round(performance.now() - t0));
@@ -93,9 +96,10 @@ export default function Demo({ code }: { code: React.ReactNode }) {
             ))}
           </div>
           <button className={`${button} self-start`} onClick={write} disabled={busy || !task.trim()}>
-            {busy ? "Writing…" : "Write"}
+            {download.label ?? (busy ? "Writing…" : "Write")}
           </button>
         </div>
+        {state && <ModelStatus label="Writer.availability()" state={state} download={download} />}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {(output || busy) && (
           <pre className={`${box} whitespace-pre-wrap font-sans text-sm`}>

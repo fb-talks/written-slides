@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { englishWriting, getRewriter, readStream, type RewriterOptions } from "../_lib/ai";
-import { DemoHeader, NotSupported, SourceText, box, button, errorText, TrialNotice, chip, field, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, NotSupported, SourceText, box, button, errorText, TrialNotice, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
 
 type Options = Required<Pick<RewriterOptions, "tone" | "length" | "format">>;
 
@@ -34,6 +34,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [results, setResults] = useState<Result[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // the model: availability() with the options of create(), and the download progress while create() waits
+  const state = useAvailability(() => getRewriter()?.availability({ ...englishWriting, ...options }), JSON.stringify(options));
+  const download = useDownload();
 
   async function rewrite() {
     const R = getRewriter();
@@ -44,7 +47,7 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setResults((r) => [{ options: opts, text: "" }, ...r]);
     const update = (patch: Partial<Result>) => setResults((r) => [{ ...r[0], ...patch }, ...r.slice(1)]);
     try {
-      const rewriter = await R.create({ ...englishWriting, ...opts });
+      const rewriter = await download.create("Rewriter", (monitor) => R.create({ ...englishWriting, ...opts, monitor }), () => R.availability({ ...englishWriting, ...opts }));
       const t0 = performance.now();
       await readStream(rewriter.rewriteStreaming(text, { context }), (t) => update({ text: t }));
       update({ ms: Math.round(performance.now() - t0) });
@@ -96,9 +99,10 @@ export default function Demo({ code }: { code: React.ReactNode }) {
             ))}
           </div>
           <button className={`${button} self-start`} onClick={rewrite} disabled={busy || !text.trim()}>
-            {busy ? "Rewriting…" : "Rewrite"}
+            {download.label ?? (busy ? "Rewriting…" : "Rewrite")}
           </button>
         </div>
+        {state && <ModelStatus label="Rewriter.availability()" state={state} download={download} />}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         {results.length > 0 && <SourceText text={text} label="Original" />}

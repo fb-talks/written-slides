@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { getLanguageModel, readStream, samplingModes, textIO, type LanguageModelSession, type SamplingMode } from "../_lib/ai";
-import { DemoHeader, NotSupported, box, button, errorText, chip, field, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, NotSupported, box, button, errorText, chip, field, page, useAvailability, useDownload } from "../_lib/ui";
 
 type Message = { role: "user" | "assistant"; text: string; ms?: number };
 
@@ -24,6 +24,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const session = useRef<LanguageModelSession | null>(null);
+  // the model: availability() every 2 s, and the download progress while create() waits
+  const state = useAvailability(() => getLanguageModel()?.availability(textIO));
+  const download = useDownload();
 
   function reset() {
     session.current?.destroy();
@@ -41,7 +44,11 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setInput("");
     setMessages((m) => [...m, { role: "user", text: question }, { role: "assistant", text: "" }]);
     try {
-      session.current ??= await LM.create({ ...textIO, samplingMode: mode, initialPrompts: [{ role: "system", content: system }] });
+      session.current ??= await download.create(
+        "LanguageModel",
+        (monitor) => LM.create({ ...textIO, samplingMode: mode, initialPrompts: [{ role: "system", content: system }], monitor }),
+        () => LM.availability(textIO),
+      );
       const s = session.current;
       const t0 = performance.now();
       await readStream(s.promptStreaming(question), (text) =>
@@ -108,10 +115,11 @@ export default function Demo({ code }: { code: React.ReactNode }) {
           }}
         >
           <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} className={`${select} flex-1`} placeholder="Ask something…" />
-          <button className={button} disabled={busy || !supported || !input.trim()}>{busy ? "…" : "Send"}</button>
+          <button className={button} disabled={busy || !supported || !input.trim()}>{download.label ?? (busy ? "…" : "Send")}</button>
           <button type="button" className={`${button} bg-zinc-600 hover:bg-zinc-500`} onClick={reset} disabled={busy}>New session</button>
         </form>
 
+        {state && <ModelStatus label="LanguageModel.availability()" state={state} download={download} />}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         {usage && (

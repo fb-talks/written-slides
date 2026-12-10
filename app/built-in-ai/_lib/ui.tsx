@@ -1,6 +1,7 @@
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { allDemos } from "../demos";
-import { availabilities, type Availability } from "./ai";
+import { availabilities, type Availability, type DownloadMonitor, type DownloadProgressEvent } from "./ai";
 
 // Small pieces shared by the built-in AI demos.
 
@@ -23,6 +24,124 @@ export function AvailabilityStates({ value }: { value?: Availability | "missing"
         </li>
       ))}
     </ul>
+  );
+}
+
+// availability() now and every 2 s after: you see "downloadable" turn into "downloading" and then "available".
+// read: the availability() call with the options of the demo; key: changes when those options change
+export function useAvailability(read: () => Promise<Availability> | undefined, key = "") {
+  const [state, setState] = useState<Availability>();
+  useEffect(() => {
+    const check = () => read()?.then(setState, () => {});
+    check();
+    const id = setInterval(check, 2000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read changes on every render, key says when it really changed
+  }, [key]);
+  return state;
+}
+
+// The download of a model while create() waits. dl.create() wraps a create() call: it hands it the monitor
+// (the "downloadprogress" events, e.loaded 0 → 1) and, with check, asks availability() first to know
+// whether this create() has a model to download.
+export type Download = {
+  api: string;
+  progress?: number;
+  events: number;
+  creating: boolean;
+  needed: boolean;
+};
+
+export function useDownload() {
+  const [dl, setDl] = useState<Download>({ api: "", events: 0, creating: false, needed: false });
+  async function create<T>(api: string, make: (monitor: (m: DownloadMonitor) => void) => Promise<T>, check?: () => Promise<Availability>): Promise<T> {
+    const before = await check?.().catch(() => undefined);
+    setDl({ api, events: 0, creating: true, needed: before !== undefined && before !== "available" });
+    try {
+      return await make((m) =>
+        m.addEventListener("downloadprogress", (e) => {
+          const { loaded } = e as DownloadProgressEvent;
+          console.log(`[built-in-ai] ${api} downloadprogress`, loaded);
+          setDl((d) => ({ ...d, progress: loaded, events: d.events + 1 }));
+        }),
+      );
+    } finally {
+      setDl((d) => ({ ...d, creating: false }));
+    }
+  }
+  // the label of a button while create() waits, or undefined
+  const label = dl.creating && (dl.needed || dl.progress !== undefined)
+    ? dl.progress !== undefined && dl.progress < 1 ? `Downloading ${(dl.progress * 100).toFixed(1)}%…` : "Loading the model…"
+    : undefined;
+  return { ...dl, create, label };
+}
+
+// The download progress, while create() waits for a model that is not on the device yet
+// (or as soon as Chrome sends a "downloadprogress" event)
+export function DownloadProgress({ download: d, state }: { download: Download; state?: Availability }) {
+  // seconds since create() started, so a long wait without events still moves on screen
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!d.creating) return;
+    const t0 = Date.now();
+    const id = setInterval(() => setSeconds(Math.round((Date.now() - t0) / 1000)), 500);
+    return () => {
+      clearInterval(id);
+      setSeconds(0);
+    };
+  }, [d.creating]);
+  const { progress } = d;
+  if (!d.creating || !(progress !== undefined || d.needed || (state !== undefined && state !== "available"))) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm text-indigo-500">
+          <code>{d.api}.create()</code>{" · "}
+          {/* after the download, create() still waits while Chrome loads the model into memory */}
+          {progress === undefined
+            ? "downloading the model: Chrome sends no progress for this download…"
+            : progress < 1
+              ? "downloading the model…"
+              : "model downloaded, loading it into memory…"}
+        </span>
+        <span className="font-mono text-3xl font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+          {progress === undefined ? "—" : `${(progress * 100).toFixed(1)}%`}
+        </span>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+        {/* no events: a pulsing bar (the wait goes on, how far is not known); with events: the real share */}
+        {progress === undefined ? (
+          <div className="h-full w-full animate-pulse bg-indigo-600/60" />
+        ) : (
+          <div className="h-full bg-indigo-600 transition-[width]" style={{ width: `${progress * 100}%` }} />
+        )}
+      </div>
+      <span className="font-mono text-xs text-zinc-500">
+        {seconds} s · &quot;downloadprogress&quot; events: {d.events}
+        {progress !== undefined && <> · last e.loaded: {progress}</>}
+      </span>
+    </div>
+  );
+}
+
+// The state of the model: availability() highlighted, and the download progress while create() waits
+export function ModelStatus({ label, state, download }: { label: string; state?: Availability; download: Download }) {
+  return (
+    <div className={`${box} flex flex-col gap-3`}>
+      <span className="text-sm text-zinc-500">{label}, every 2 s</span>
+      <AvailabilityStates value={state} />
+      <DownloadProgress download={download} state={state} />
+    </div>
+  );
+}
+
+// A card with only the download progress, for the demos built like an app (17, 18): empty when there is nothing to download
+export function DownloadCard({ download }: { download: Download }) {
+  if (!download.creating || !(download.needed || download.progress !== undefined)) return null;
+  return (
+    <div className={box}>
+      <DownloadProgress download={download} />
+    </div>
   );
 }
 

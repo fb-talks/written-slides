@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getLanguageModel, readStream, textIO, type DownloadProgressEvent, type LanguageModelSession } from "../_lib/ai";
-import { DemoHeader, errorText, page } from "../_lib/ui";
+import { getLanguageModel, readStream, textIO, type LanguageModelSession } from "../_lib/ai";
+import { DemoHeader, DownloadCard, errorText, page, useDownload } from "../_lib/ui";
 
 // ---------- the data (made up for the demo) ----------
 
@@ -75,7 +75,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<number>();
+  // the download of the model on the first question: in the chat header and in a card above the listing
+  const download = useDownload();
+  const progress = download.creating && download.progress !== undefined && download.progress < 1 ? download.progress : undefined;
   const [error, setError] = useState("");
   const session = useRef<LanguageModelSession | null>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -95,23 +97,17 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setMessages((m) => [...m, { role: "user", text: question }, { role: "assistant", text: "" }]);
     try {
       // created on the first question (a click or Enter: the user activation a download needs)
-      session.current ??= await LM.create({
-        ...textIO,
-        initialPrompts: [{ role: "system", content: systemPrompt }],
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => {
-            const loaded = (e as DownloadProgressEvent).loaded;
-            setProgress(loaded < 1 ? loaded : undefined);
-          });
-        },
-      });
+      session.current ??= await download.create(
+        "LanguageModel",
+        (monitor) => LM.create({ ...textIO, initialPrompts: [{ role: "system", content: systemPrompt }], monitor }),
+        () => LM.availability(textIO),
+      );
       await readStream(session.current.promptStreaming(question), (text) => setMessages((m) => [...m.slice(0, -1), { role: "assistant", text }]));
     } catch (e) {
       setError(errorText(e));
       setMessages((m) => m.slice(0, -1));
     } finally {
       setBusy(false);
-      setProgress(undefined);
     }
   }
 
@@ -141,6 +137,8 @@ export default function Demo({ code }: { code: React.ReactNode }) {
               <code>LanguageModel</code> is not in this browser: the chat needs the Prompt API (Chrome 138+ on a desktop that meets the requirements).
             </p>
           )}
+
+          <DownloadCard download={download} />
 
           <article className="flex flex-col gap-6">
             <Gallery />

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { getLanguageModel, textIO } from "../_lib/ai";
-import { DemoHeader, box, button, errorText, page } from "../_lib/ui";
+import { DemoHeader, ModelStatus, box, button, errorText, page, useAvailability, useDownload } from "../_lib/ui";
 
 // Reviews written for the demo
 const reviews = [
@@ -31,6 +31,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
   const [rows, setRows] = useState<Row[]>(reviews.map((review) => ({ review })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // the model: availability() every 2 s, and the download progress while create() waits
+  const state = useAvailability(() => getLanguageModel()?.availability(textIO));
+  const download = useDownload();
 
   async function run() {
     const LM = getLanguageModel();
@@ -39,10 +42,16 @@ export default function Demo({ code }: { code: React.ReactNode }) {
     setError("");
     setRows(reviews.map((review) => ({ review })));
     try {
-      const session = await LM.create({
-        ...textIO,
-        initialPrompts: [{ role: "system", content: "You classify customer reviews. issue: the main problem in a few words, or 'none'." }],
-      });
+      const session = await download.create(
+        "LanguageModel",
+        (monitor) =>
+          LM.create({
+            ...textIO,
+            initialPrompts: [{ role: "system", content: "You classify customer reviews. issue: the main problem in a few words, or 'none'." }],
+            monitor,
+          }),
+        () => LM.availability(textIO),
+      );
       for (const [i, review] of reviews.entries()) {
         const t0 = performance.now();
         try {
@@ -77,8 +86,9 @@ export default function Demo({ code }: { code: React.ReactNode }) {
 
       <section className="flex flex-col gap-4">
         <button className={`${button} self-start`} onClick={run} disabled={busy}>
-          {busy ? "Classifying…" : "Classify the reviews"}
+          {download.label ?? (busy ? "Classifying…" : "Classify the reviews")}
         </button>
+        {state && <ModelStatus label="LanguageModel.availability()" state={state} download={download} />}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <ol className="flex flex-col gap-2">
