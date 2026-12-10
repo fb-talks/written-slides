@@ -32,15 +32,16 @@ Legenda:
 > Fab: Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Decision Models e LLM?**
 
 ⏸ 2.9s
-> Fab: Partiamo da un commento: `"UGLY!!!"`.
-> Guardate a sinistra: **Jev** affronta il problema come un test a crocette, scommettendo sulle opzioni e rispondendo subito: risposta D, insulti, sicuro all'ottantasei per cento.
-> Mentre a destra **Gemini** (`gemini-flash-3.5`) continua a scrivere un tema pieno di sfumature e "dipende dal contesto", che poi il nostro codice dovrebbe leggere e interpretare.
+> Zel: Partiamo da un commento: `"UGLY!!!"`.
+> Guardate a sinistra: Un **DM** affronta il problema come un test a crocette, scommettendo sulle opzioni e rispondendo subito: risposta D, insulti, sicuro all'ottantasei per cento.
+>
+> Fab Mentre a destra un LLM come **Gemini** (`gemini-flash-3.5`) continua a scrivere un tema pieno di sfumature e "dipende dal contesto", che poi il nostro codice dovrebbe leggere e interpretare.
 
 ⏸ 11.2s
 > Zel: Quello che abbiamo appena visto è un sistema che come fine ultimo vuole una **classificazione**.
 
 ⏸ 13.1s
-> Zel: Ed ecco cosa c'è davvero sotto il cofano per questo stesso task di **Text Classification**: a sinistra un **Discriminative Decision Model**, a destra un **LLM**.
+> Zel: a sinistra un **Discriminative Decision Model**, a destra un **LLM**.
 > O, per dirla con Kahneman: **System 1** — pensiero veloce e intuitivo — contro **System 2**, lento e discorsivo.
 
 ### 01e0 · Cos'è un Decision Model?
