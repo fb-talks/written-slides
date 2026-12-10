@@ -96,6 +96,7 @@ const slideStatus = {
   "06e-scommettere.html": "hidden",
   "06f-scommessa.html": "hidden",
   "06g-quando-sbaglia.html": "hidden",
+  "10f-csv.html": "remove",
   "10h-demo.html": "hidden",
 };
 
@@ -126,8 +127,8 @@ const slideAuthor = {
   "04-tre-fasce.html": "fabio",
   "09a0-foto.html": "zelda",
   "09-soggetto.html": "zelda",
-  "07a-limiti.html": "fabio",
-  "07b-costi.html": "zelda",
+  "07a-limiti.html": "zelda",
+  "07b-costi.html": "fabio",
   "07c-non-solo-jev.html": "fabio",
   "10-combinare.html": "zelda",
   "10a-riscrive.html": "zelda",

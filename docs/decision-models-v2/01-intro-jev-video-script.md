@@ -32,7 +32,7 @@ Legenda:
 > Fab: Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Decision Models e LLM?**
 
 ⏸ 2.9s
-> Zel: Partiamo da un commento: `"UGLY!!!"`.
+> Fab: Partiamo da un commento: `"UGLY!!!"`.
 > Guardate a sinistra: Un **DM** affronta il problema come un test a crocette, scommettendo sulle opzioni e rispondendo subito: risposta D, insulti, sicuro all'ottantasei per cento.
 >
 > Fab Mentre a destra un LLM come **Gemini** (`gemini-flash-3.5`) continua a scrivere un tema pieno di sfumature e "dipende dal contesto", che poi il nostro codice dovrebbe leggere e interpretare.
@@ -43,6 +43,8 @@ Legenda:
 ⏸ 13.1s
 > Zel: a sinistra un **Discriminative Decision Model**, a destra un **LLM**.
 > O, per dirla con Kahneman: **System 1** — pensiero veloce e intuitivo — contro **System 2**, lento e discorsivo.
+> Perché System 1? Perché il DM fa quello che fa il nostro cervello quando legge "UGLY!!!" e capisce al volo che è un insulto: **non ragiona ad alta voce**, guarda il testo **una volta sola** e risponde subito con una scelta e quanto ne è sicuro, l'86%. Nessuna spiegazione, solo un giudizio istantaneo.
+> L'LLM invece è System 2: costruisce la risposta **parola dopo parola**, soppesa, si mette in dubbio, "dipende dal contesto". Più flessibile, ma più lento e più costoso.
 
 ### 01e0 · Cos'è un Decision Model?
 
@@ -209,7 +211,6 @@ Legenda:
 
 ⏸ 15.8s
 > **score**: una posizione su una scala ordinata. Per esempio: da "calmo" a "molto arrabbiato".
-> Sotto ogni tipo vedete i campi restituiti: `noul`, `choice` o `score`, e per choice e score anche **probabilities** e **confidence**.
 
 ### 03b1 · Non solo Jev: le soluzioni di oggi (Cloud e Browser)
 
@@ -233,7 +234,9 @@ Legenda:
 ⏸ 1.9s
 > Usarlo è semplice. Gli mandate due cose.
 > Uno **state**: il testo da valutare. Può essere una stringa, un oggetto JSON o un array.
+>
 > E una o più **domande** (`choice`, `score`, `noul`), valutate tutte in parallelo in una sola chiamata.
+> NOTA: descrivere le domande
 
 ⏸ 4.6s
 > Il JSON di risultato contiene subito tutte e 3 le risposte.
@@ -243,7 +246,7 @@ Legenda:
 🎬 **ANIMAZIONE**: [`slides/03d0-esempio.html`](./slides/03d0-esempio.html). Slide divisorio: "Let's see an example", poi in basso `1 support ticket` → `choice · score · noul` → `1 call`. Dura 9 s.
 
 🎙️ **VOCE**:
-> Facciamo un esempio concreto nel codice: un ticket di supporto e tre domande in un'unica chiamata.
+> Facciamo un esempio concreto nel codice: acquisire delle informazione da un ticket di supporto di un cliente
 
 ### 03d · Il codice del ticket
 
@@ -272,6 +275,12 @@ const { answers } = await client.systemOne({
 
 🎙️ **VOCE**:
 > Prendiamo un ticket di supporto: "I was charged twice for my payment, reply by today", cioè il cliente dice: "mi hanno addebitato il pagamento due volte, rispondete entro oggi".
+>
+> Con una sola chiamata gli chiedo tre cose: a quale reparto mandarlo, quanto è frustrato il cliente, e se è urgente.
+>
+> • Reparto: billing (NOTA dietro le quinte: TypeScript è tipizzato: è una union delle opzioni che ho scritto io)
+> • Frustrazione: 1,04, cioè "frustrato ma educato". È una media pesata dei livelli, quindi in altri casi può cadere anche a metà tra due livelli.
+> • Urgente: novantadue per cento.
 
 🖥️ **SCHERMO**: evidenzio le tre righe dei risultati.
 
@@ -282,12 +291,6 @@ answers.urgent.noul;         // 0.92
 ```
 
 🎙️ **VOCE**:
-⏸ 3.4s
-> Con una sola chiamata gli chiedo tre cose: a quale reparto mandarlo, quanto è frustrato il cliente, e se è urgente.
->
-> • Reparto: billing (NOTA dietro le quinte: TypeScript è tipizzato: è una union delle opzioni che ho scritto io)
-> • Frustrazione: 1,04, cioè "frustrato ma educato". È una media pesata dei livelli, quindi in altri casi può cadere anche a metà tra due livelli.
-> • Urgente: novantadue per cento.
 
 ### 03e · noul
 
@@ -296,7 +299,7 @@ answers.urgent.noul;         // 0.92
 🎙️ **VOCE**:
 > Ma cosa c'è esattamente dentro ogni risposta? Dipende dal tipo di domanda. Partiamo dalla più semplice.
 > Una **noul** restituisce un solo numero: la probabilità che la risposta sia sì, da zero a uno. Per questo ticket, zero virgola novantadue.
-> Niente probabilities, niente confidence: il numero stesso dice quanto Jev è sicuro. Vicino a uno, sicuramente sì; vicino a zero, sicuramente no; intorno a metà, non lo sa.
+> Il numero stesso dice quanto Jev è sicuro. Vicino a uno, sicuramente sì; vicino a zero, sicuramente no; intorno a metà, non lo sa.
 
 ⏸ 5.4s
 > Facciamo un'altra domanda:
@@ -350,7 +353,7 @@ answers.urgent.noul;         // 0.92
 🎬 **ANIMAZIONE**: [`slides/04a0-confidenza.html`](./slides/04a0-confidenza.html). Slide domanda: punto interrogativo disegnato a mano, "What if the confidence threshold changes?", sotto una barra in cui la soglia scorre da `0.80` a `0.90` e la domanda "Do we have to call the model again?". Dura 9 s.
 
 🎙️ **VOCE**:
-> A questo punto sorge una domanda pratica: **come faccio se cambia l'intervallo di confidenza?**
+> A questo punto sorge una domanda pratica: **come faccio se cambia la "soglia di confidenza"?**
 > Se domani vogliamo essere più prudenti e alzare la soglia da 0.80 a 0.90, dobbiamo riscrivere il prompt o richiamare il modello su tutti i messaggi?
 
 ### 04 · Il pattern a tre fasce
@@ -371,11 +374,9 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎙️ **VOCE**:
 ⏸ 0.1s
 > Se è sicuro, agite in automatico. Se è incerto, suggerite e lasciate che una persona confermi con un click. Se è molto incerto, lo mandate in coda manuale, o a un LLM più grande.
+> La soglia di confidenza diventa quindi strategica: potete tarare le soglie nel tempo, guardando quante volte gli operatori correggono i suggerimenti in una prima fase di addestramento.
 
 ⏸ 6.4s
-> La confidenza diventa una **leva di prodotto**: potete tarare le soglie nel tempo, guardando quante volte gli operatori correggono i suggerimenti.
-
-⏸ 11.2s
 > Muovo la soglia da 0.8 a 0.9 e la decisione cambia subito. **Senza richiamare Jev.** Le probabilità ce le abbiamo già; la policy è codice nostro.
 
 ---
@@ -428,8 +429,14 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎬 **ANIMAZIONE**: [`slides/07b-costi.html`](./slides/07b-costi.html). Il listino (input $0.042, output $0), il calcolo fino a $1.26, poi lo state pagato una volta per tre domande. Dura 9 s.
 
 🎙️ **VOCE**:
-> Sul prezzo, una cosa importante: **si paga solo l'input**. 4 centesimi di dollaro per milione di token. L'output è gratis: Jev non scrive testo token per token, restituisce tutte le probabilità in un colpo solo.
-> E lo state si paga una volta per richiesta, non per domanda: conviene mettere più domande nella stessa chiamata. Centomila commenti moderati costano circa un dollaro e venticinque.
+> Sul prezzo, una cosa importante: **si paga solo l'input**. 4 centesimi di dollaro per milione di token. 
+> L'output è gratis (e di solito negli LLM è quello che si paga molto di piu.. anche 10-20 euro per MILIONE):
+>
+> Infatti Jev non scrive testo, token per token, ma restituisce tutte le probabilità in un colpo solo.
+> Inoltre si paga una volta per richiesta, non per domanda: conviene mettere più domande nella stessa chiamata. 
+>
+> Un esempio pratico.
+> Centomila commenti moderati costano circa un dollaro e venticinque.
 
 ### 07c · Non solo Jev
 
@@ -526,10 +533,13 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎬 **ANIMAZIONE**: [`slides/10d-email.html`](./slides/10d-email.html). Orizzontale. Email → Jev controlla (1.00) → "P > 0.50?" → sì: bloccata. Il ramo "no" (Gemini estrae → JSON) resta attenuato. Dura 18 s.
 
 🎙️ **VOCE**:
-> Gemini trasforma un'email in dati: date, importi, azioni. Ma un'email può contenere testo nascosto che dà ordini all'AI.
+> Usiamo Jev come guardia... controllore.
+> Immaginiamo una mail con il rischio di prompt injection e di istruzioni per la AI.
+> un LLM trasformerebbe un'email in dati: date, importi, azioni. 
+> Ma un'email può contenere testo nascosto che dà ordini all'AI.
 
 ⏸ 2.1s
-> Allora prima la legge Jev, con una domanda: ci sono istruzioni per un assistente AI? Qui: cento per cento.
+> Allora prima la facciamo leggere a Jev, con una domanda: ci sono istruzioni per un assistente AI? Qui: cento per cento.
 
 ⏸ 4.0s
 > Sopra la soglia, l'email **non arriva mai a Gemini**: zero token.
@@ -564,8 +574,18 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎬 **ANIMAZIONE**: [`slides/10f-csv.html`](./slides/10f-csv.html). Orizzontale. Riga del CSV → DM e LLM rispondono → la stessa policy (`decide()`) trasforma le risposte in una decisione → confronto con la decisione attesa. Dura 18 s.
 
 🎙️ **VOCE**:
-> Un CSV di commenti, ognuno con la decisione che avrebbe preso un moderatore umano.
-> Tre domande, una per tipo, e la **policy sta nel nostro codice**: la stessa policy per tutti e due i modelli, per vedere chi è d'accordo più spesso con l'umano.
+> Abbiamo fatto un altro test.
+> Un elenco di commenti (da un Excel, Db ...), ognuno con la decisione che avrebbe preso un moderatore umano.
+>
+> Tre domande, una per tipo: tipo di commento, se offensivo e se contiene dati sensibili.
+>
+> Il DM verifica commento per commento.
+> Assegna dei punteggi.
+>
+> Ma la **policy sta nel nostro codice**: 
+> la stessa policy per tutti e due i modelli, per vedere chi è d'accordo più spesso con l'umano.
+>
+> Il risultato è che nella maggior parte dei casi i risultati di un LLM e di un DM sono grosso modo gli stessi ma con tempi e costi decisamente differenti,
 
 ### 10g · Smart router: Jev smista, Gemini solo quando serve
 
@@ -591,12 +611,18 @@ else                          codaManuale();  // o escalation a un LLM più gran
 🎬 **ANIMAZIONE**: [`slides/11-sommario.html`](./slides/11-sommario.html). Cinque punti, uno alla volta: l'LLM scrive e il Decision Model decide; tre tipi di domanda (noul, choice, score); la policy sta nel nostro codice; veloce ed economico; meglio insieme, DM + LLM. Poi il titolo di chiusura: "It doesn't replace an LLM: it works alongside it". Dura 16 s.
 
 🎙️ **VOCE**:
-> Riassumendo. Un LLM scrive, un decision model decide: una risposta con la sua probabilità.
+> Fabio :Riassumendo. Un LLM scrive, un decision model decide: una risposta con la sua probabilità.
+>
 > Tre tipi di domanda: `noul`, `choice` e `score` (più `box` sulle immagini).
-> La policy sta nel nostro codice, non nel prompt: sono soglie sulle probabilità, modificabili senza richiamare il modello.
+> --
+> Zelda: La policy sta nel nostro codice, non nel prompt: sono soglie sulle probabilità, modificabili senza richiamare il modello.
+>
 > È veloce ed economico: si paga solo l'input.
-> E insieme funzionano meglio: il decision model controlla, sceglie, fa da guardia e smista. L'LLM interviene solo quando serve.
-> Non sostituisce un LLM: lo affianca.
+>
+> E abbiamo anche visto che insieme funzionano anche meglio: il decision model controlla, sceglie, fa da guardia e smista. 
+> L'LLM interviene solo quando serve.
+>
+> Quindi i DM non sostituiscono gli LLM ma sono un ottimo strumento da affiancargli, veloce ed economico .
 
 ---
 
