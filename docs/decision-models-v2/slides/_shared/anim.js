@@ -107,8 +107,8 @@ const speakers = [
 // Who presents each slide (set from the Author button in the notes): a speaker id, or "both"
 const slideAuthor = {
   "00-copertina.html": "both",
-  "08-chiusura.html": "zelda",
-  "01e-classificatori.html": "fabio",
+  "08-chiusura.html": "both",
+  "01e-classificatori.html": "both",
   "01b-speaker.html": "both",
   "02a-tre-modi.html": "zelda",
   "02b-come-funziona-llm.html": "zelda",
