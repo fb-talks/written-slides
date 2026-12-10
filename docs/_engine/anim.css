@@ -521,8 +521,6 @@ html:not(.notes-right) .notes-head { padding-left: max(12px, calc((100% - 1336px
 .export-dialog-status { margin: 16px 0 0 !important; color: #6b7280; font-size: 14px; }
 .export-dialog-status:empty { display: none; }
 .export-dialog-box section + section { margin-top: 18px; }
-.export-dialog-dest { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font-weight: 600; }
-.export-dialog-dest select { padding: 5px 8px; border: 1px solid #e3e7ef; border-radius: 8px; font: 500 14px var(--sans); color: var(--ink); background: #fff; }
 .export-dialog-box .notes-btn:disabled { opacity: .5; cursor: progress; }
 .export-dialog-status a { color: var(--pink); font-weight: 600; word-break: break-all; }
 .export-dialog-close {

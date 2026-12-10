@@ -22,7 +22,7 @@ self-contained HTML page with a CSS-only animation, used as the screen for one s
 | File | Role |
 |---|---|
 | `<deck>/NN-name.html` | One slide. `NN` orders the deck (`05a`, `05b`… for sub-steps). Follow the deck's existing naming and on-screen language. |
-| `docs/_engine/anim.js` | The runtime of every deck: scaling, play-once + replay, stops, keyboard, speaker notes and their editor, Export (this slide: copy image or PNG; all slides: PDF or PNGs; with or without notes; into `_export/` or a chosen folder, via `POST /__export` of serve.mjs). |
+| `docs/_engine/anim.js` | The runtime of every deck: scaling, play-once + replay, stops, keyboard, speaker notes and their editor, Export (this slide: copy image or PNG; all slides: PDF or PNGs; with or without notes; rendered by `POST /__export` of serve.mjs, then saved where the user chooses with Save as: one PNG or the PDF as is, all the PNGs as one ZIP). |
 | `docs/_engine/anim.css` | Design tokens, 1920×1080 `.frame`, building blocks, controls. Shared by every deck. |
 | `docs/_engine/draw.js` | Drawing toolbar (D), loaded by anim.js. |
 | `<deck>/_shared/anim.js` | The deck's settings only: **slide order** (`slides` array) and `SCRIPT` (its speaker notes), then it loads the engine. |

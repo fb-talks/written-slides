@@ -1574,12 +1574,10 @@ addEventListener("keydown", (e) => {
 const options = document.createElement("div");
 options.className = "export-dialog";
 options.hidden = true;
-const canPick = "showDirectoryPicker" in window;
 options.innerHTML = `<div class="export-dialog-box" role="dialog" aria-modal="true" aria-labelledby="options-title">
   <button type="button" class="export-dialog-close" aria-label="Close">×</button>
   <h2 id="options-title">Export</h2>
   <label class="export-dialog-check"><input type="checkbox" name="notes"> Include notes <span>(slide on the left, speaker notes on the right)</span></label>
-  ${canPick ? `<label class="export-dialog-dest">Save to <select name="dest"><option value="project">the deck's _export folder</option><option value="pick">a folder I choose…</option></select></label>` : ""}
   <section>
     <h3>This slide</h3>
     <p class="export-dialog-this"></p>
@@ -1594,15 +1592,11 @@ options.innerHTML = `<div class="export-dialog-box" role="dialog" aria-modal="tr
 </div>`;
 document.body.append(options);
 const withNotes = options.querySelector("[name=notes]");
-const dest = options.querySelector("[name=dest]");
 const PDF_NOTES = "anim-pdf-notes";
-const DEST = "anim-export-dest";
 try {
   withNotes.checked = localStorage.getItem(PDF_NOTES) === "1";
-  if (dest) dest.value = localStorage.getItem(DEST) === "pick" ? "pick" : "project";
 } catch {}
 withNotes.addEventListener("change", () => { try { withNotes.checked ? localStorage.setItem(PDF_NOTES, "1") : localStorage.removeItem(PDF_NOTES); } catch {} });
-dest?.addEventListener("change", () => { try { localStorage.setItem(DEST, dest.value); } catch {} });
 const exportStatus = options.querySelector(".export-dialog-status");
 const showOptions = (on) => {
   options.hidden = !on;
@@ -1685,17 +1679,40 @@ const runExport = async (format, list, notesToo) => {
   if (!r.ok) throw new Error(r.status === 404 || r.status === 405 ? "restart npm run slides to enable it" : (await r.text()) || r.status);
   return (await r.json()).files;
 };
-// Copies the files where you chose (asked for at the click, while the browser allows it): one file through
-// "Save as" (any folder, Desktop and Documents too), several into a folder (Chrome refuses system folders such as
-// Desktop, Documents or Downloads themselves: pick or create a folder inside them)
-const writeTo = async (target, files) => {
-  for (const f of files) {
-    const blob = await fetch(f.url, { cache: "no-store" }).then((r) => r.blob());
-    const handle = target.kind === "file" ? target : await target.getFileHandle(f.name, { create: true });
-    const w = await handle.createWritable();
-    await w.write(blob);
-    await w.close();
+// Saving: always where you choose, through "Save as" (any folder, Desktop and Documents too). One file (a PNG or
+// the PDF) as it is; all the PNGs together as one ZIP. Browsers without "Save as" (Safari, Firefox) download it.
+const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+// A ZIP that only stores (PNGs do not shrink anyway): a local header + data per file, then the central directory
+const zip = (entries) => {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const n = enc.encode(name), crc = crc32(data);
+    const head = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, n.length, 2]]
+      .forEach(([o, v, size]) => (size === 4 ? head.setUint32(o, v, true) : head.setUint16(o, v, true)));
+    const dir = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, n.length, 2], [42, offset, 4]]
+      .forEach(([o, v, size]) => (size === 4 ? dir.setUint32(o, v, true) : dir.setUint16(o, v, true)));
+    parts.push(head, n, data);
+    central.push(dir, n);
+    offset += 30 + n.length + data.length;
   }
+  const size = central.reduce((t, x) => t + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, entries.length, 2], [10, entries.length, 2], [12, size, 4], [16, offset, 4]]
+    .forEach(([o, v, sz]) => (sz === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+};
+const canSaveAs = "showSaveFilePicker" in window;
+const download = (blob, name) => {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 const busy = (on) => {
   exporting = on;
@@ -1718,41 +1735,39 @@ options.querySelectorAll("[data-export]").forEach((button) => button.addEventLis
       exportStatus.textContent = "Copied: paste it anywhere.";
       return;
     }
-    let dir = null;
-    if (dest?.value === "pick") {
-      const single = list.length === 1 || format === "pdf";
-      const ext = format === "pdf" ? "pdf" : "png";
+    // Ask where to save first, inside the click (later the browser refuses to open the picker)
+    const several = list.length > 1 && format === "png";
+    const ext = several ? "zip" : format;
+    const suggested = `${exportName(list, notesToo)}.${ext}`;
+    const mime = { pdf: "application/pdf", png: "image/png", zip: "application/zip" }[ext];
+    let handle = null;
+    if (canSaveAs) {
       exportStatus.textContent = "Choose where to save…";
       try {
-        dir = single && "showSaveFilePicker" in window
-          ? await showSaveFilePicker({
-            id: "slides-export",
-            suggestedName: `${exportName(list, notesToo)}.${ext}`,
-            types: [{ description: ext.toUpperCase(), accept: { [ext === "pdf" ? "application/pdf" : "image/png"]: [`.${ext}`] } }],
-          })
-          : await showDirectoryPicker({ id: "slides-export", mode: "readwrite" });
-      } catch {
-        exportStatus.textContent = single ? "Not exported: no file chosen." : "Not exported: no folder chosen (system folders like Desktop or Documents can't be picked: choose or create a folder inside them).";
+        handle = await showSaveFilePicker({ id: "slides-export", suggestedName: suggested, types: [{ description: ext.toUpperCase(), accept: { [mime]: [`.${ext}`] } }] });
+      } catch (e) {
+        // AbortError = closed without choosing; anything else is the browser refusing: say why
+        exportStatus.textContent = e?.name === "AbortError" ? "Not exported: nowhere chosen." : `Not exported: the browser did not open "Save as" (${e?.name}: ${e?.message}).`;
+        if (e?.name !== "AbortError") console.warn("[export] Save as", e);
         return;
       }
     }
-    if (dir) exportStatus.textContent = list.length > 1 ? `Rendering ${list.length} slides… (about ${Math.ceil(list.length * 0.8)} s)` : "Rendering the slide…";
-    // The PDF opens in a new tab: opened now, inside the click (later the browser would block it)
-    const tab = kind === "pdf" && !dir ? window.open("", "_blank") : null;
-    tab?.document.write('<title>Exporting PDF…</title><p style="font: 18px sans-serif; padding: 24px">Exporting the PDF…</p>');
-    tab?.document.close();
-    let files;
-    try { files = await runExport(format, list, notesToo); } catch (e) { tab?.close(); throw e; }
-    const first = new URL(files[0].url, location.href).href;
-    if (tab && !tab.closed) tab.location.replace(first);
-    if (dir) {
-      exportStatus.textContent = `Saving into ${dir.name}…`;
-      await writeTo(dir, files);
+    exportStatus.textContent = list.length > 1 ? `Rendering ${list.length} slides… (about ${Math.ceil(list.length * 0.8)} s)` : "Rendering the slide…";
+    const files = await runExport(format, list, notesToo);
+    const blobs = await Promise.all(files.map((f) => fetch(f.url, { cache: "no-store" }).then((r) => r.blob())));
+    const blob = several
+      ? zip(await Promise.all(files.map(async (f, i) => ({ name: f.name, data: new Uint8Array(await blobs[i].arrayBuffer()) }))))
+      : blobs[0];
+    if (handle) {
+      exportStatus.textContent = `Saving ${handle.name}…`;
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      exportStatus.textContent = several ? `Saved ${files.length} PNGs in ${handle.name}` : `Saved ${handle.name}`;
+    } else {
+      download(blob, suggested);
+      exportStatus.textContent = several ? `Downloaded ${files.length} PNGs in ${suggested}` : `Downloaded ${suggested}`;
     }
-    const where = dir ? (dir.kind === "file" ? esc(dir.name) : `the folder ${esc(dir.name)}`) : files.length > 1 ? esc(files[0].file.replace(/\/[^/]*$/, "/")) : "";
-    exportStatus.innerHTML = files.length > 1
-      ? `Saved ${files.length} PNGs in ${where}`
-      : `Saved${dir ? ` in ${where} and` : ""} in <a href="${esc(first)}" target="_blank" rel="noopener">${esc(files[0].file)}</a>`;
   } catch (e) {
     exportStatus.textContent = `Not exported: ${e.message}`;
   } finally {
