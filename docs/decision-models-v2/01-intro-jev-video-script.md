@@ -84,20 +84,20 @@ Legenda:
 
 ### 02a · Three of many ways to classify
 
-🎬 **ANIMAZIONE**: [`slides/02a-tre-modi.html`](./slides/02a-tre-modi.html). Tre colonne: Classic classifier (ML task-specifico), Unstructured LLM (generatore di testo libero guidato da un prompt), Discriminative DM (classificatore zero-shot strutturato); il classificatore classico si attenua e resta il confronto **Unstructured LLM vs Discriminative DM**. Dura 15 s.
+🎬 **ANIMAZIONE**: [`slides/02a-tre-modi.html`](./slides/02a-tre-modi.html). Tre colonne: Classic classifier (ML task-specifico), Generative LLM (generatore di testo libero guidato da un prompt), Discriminative DM (classificatore zero-shot strutturato); il classificatore classico si attenua e resta il confronto **Generative LLM vs Discriminative DM**. Dura 15 s.
 
 🎙️ **VOCE**:
 > Tra i tanti modi di classificare un testo, guardiamone tre.
 > Il **classificatore classico** è veloce ed economico, ma le etichette sono fissate in fase di training: se cambiano, dovete riaddestrarlo.
 
 ⏸ 3.6s
-> Un **Unstructured LLM** riceve tutto descritto dentro un prompt in linguaggio naturale e risponde con **testo libero non strutturato**: perfetto per essere letto da una persona, ma lento e non strutturato per il codice.
+> Un **LLM generativo** riceve tutto descritto dentro un prompt in linguaggio naturale e risponde con **testo libero non strutturato**: perfetto per essere letto da una persona, ma lento e non strutturato per il codice.
 
 ⏸ 6.6s
 > Un **Discriminative Decision Model** come Jev riceve le opzioni nella richiesta e restituisce subito una scelta tipizzata con le **probabilità calibrate**.
 
 ⏸ 10.1s
-> Lasciamo da parte il classificatore classico e concentriamoci proprio sul confronto tra **Unstructured LLMs** e **Discriminative Decision Models**.
+> Lasciamo da parte il classificatore classico e concentriamoci proprio sul confronto tra **LLM generativi** e **Discriminative Decision Models**.
 
 ### 02b · Come funziona un LLM
 

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="_shared/anim.css">
 <!--
   Animation for "2. Three of many ways to classify" in the video script (docs/decision-models-v2/01-intro-jev-video-script.md):
-  contrasts Classic classifiers, Unstructured LLMs (free-text generators prompted in natural language),
+  contrasts Classic classifiers, Generative LLMs (free-text generators prompted in natural language),
   and Discriminative Decision Models (Jev).
   Shared base (style, scaling, controls): _shared/anim.css and _shared/anim.js.
 -->
@@ -57,10 +57,10 @@
   /* ---------- Timeline (15s loop) ----------
      0–4%    scene in
      5–8%    column 1 "Classic classifier" · 9–16% rows · 17–20% verdict
-     24–27%  column 2 "Unstructured LLM" · 28–35% rows · 36–39% verdict
+     24–27%  column 2 "Generative LLM" · 28–35% rows · 36–39% verdict
      44–48%  column 3 "Discriminative DM" (pink) · 49–56% rows · 57–61% verdict
      67–73%  column 1 dims into the background; column 2 gets a blue border + "vs" pill
-     76–82%  caption: Unstructured LLM vs Discriminative Decision Model
+     76–82%  caption: Generative LLM vs Discriminative Decision Model
      83–88%  sub-caption
      94%     final frame (playback stops here)        96–100% fade out */
   @keyframes stage { 0% { opacity: 0 } 4%, 96% { opacity: 1 } 100% { opacity: 0 } }
@@ -106,10 +106,10 @@
 
       <div class="card col c2">
         <div class="col-sub">Free-text generator</div>
-        <h3><span class="ico">✍️</span>Unstructured LLM</h3>
+        <h3><span class="ico">✍️</span>Generative LLM</h3>
         <div class="item i2"><span class="k">Labels</span><b>described in a text prompt</b></div>
         <div class="item i3"><span class="k">Output</span><b>unstructured free text</b></div>
-        <div class="verdict"><span class="chip info">great for people</span><span class="chip ko">unstructured · slow</span></div>
+        <div class="verdict"><span class="chip info">great for people</span><span class="chip ko">free text · slow</span></div>
       </div>
 
       <div class="card col c3">
@@ -123,8 +123,8 @@
 
     <div class="vs">vs</div>
 
-    <div class="caption">An <span style="color: var(--blue)">unstructured LLM</span> writes prose; a <span class="underline-pink">Discriminative DM</span> returns probabilities.</div>
-    <div class="caption-sub">Let's focus on <b>Unstructured LLMs vs Discriminative Decision Models</b>.</div>
+    <div class="caption">A <span style="color: var(--blue)">generative LLM</span> writes prose; a <span class="underline-pink">Discriminative DM</span> returns probabilities.</div>
+    <div class="caption-sub">Let's focus on <b>Generative LLMs vs Discriminative Decision Models</b>.</div>
   </div>
 </div>
 <script src="_shared/anim.js"></script>
