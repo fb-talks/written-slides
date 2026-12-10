@@ -29,20 +29,18 @@ Legenda:
 🎬 **ANIMAZIONE**: [`slides/08-chiusura.html`](./slides/08-chiusura.html). Cinque step con pause: 1) domanda in sala "Who knows the difference between Decision Models and LLMs?" (2.9s); 2) il titolo sale e compaiono **Jev** a sinistra (test a crocette, 86% sure) e **Gemini** (`gemini-flash-3.5`) a destra che scrive un tema (11.2s); 3) scritta finale sulla classificazione (13.1s); 4) compaiono sopra i riquadri gli sticker `Discriminative Decision Model · task: Text Classification` e `LLM · task: Text Classification` (15.1s); 5) compaiono gli sticker `⚡ System 1` e `🧠 System 2`. Dura 18 s.
 
 🎙️ **VOCE**:
-> Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Decision Models e LLM?**
+> Fab: Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Decision Models e LLM?**
 
 ⏸ 2.9s
-> Partiamo da un commento: `"UGLY!!!"`.
+> Fab: Partiamo da un commento: `"UGLY!!!"`.
 > Guardate a sinistra: **Jev** affronta il problema come un test a crocette, scommettendo sulle opzioni e rispondendo subito: risposta D, insulti, sicuro all'ottantasei per cento.
 > Mentre a destra **Gemini** (`gemini-flash-3.5`) continua a scrivere un tema pieno di sfumature e "dipende dal contesto", che poi il nostro codice dovrebbe leggere e interpretare.
 
 ⏸ 11.2s
-> Quello che abbiamo appena visto è un sistema che come fine ultimo vuole una **classificazione**.
+> Zel: Quello che abbiamo appena visto è un sistema che come fine ultimo vuole una **classificazione**.
 
 ⏸ 13.1s
-> Ed ecco cosa c'è davvero sotto il cofano per questo stesso task di **Text Classification**: a sinistra un **Discriminative Decision Model**, a destra un **LLM**.
-
-⏸ 15.1s
+> Zel: Ed ecco cosa c'è davvero sotto il cofano per questo stesso task di **Text Classification**: a sinistra un **Discriminative Decision Model**, a destra un **LLM**.
 > O, per dirla con Kahneman: **System 1** — pensiero veloce e intuitivo — contro **System 2**, lento e discorsivo.
 
 ### 01e0 · Cos'è un Decision Model?
@@ -60,14 +58,14 @@ Legenda:
 🎬 **ANIMAZIONE**: [`slides/01e-classificatori.html`](./slides/01e-classificatori.html). In alto il confronto: a sinistra il modello generativo (LLM, più lento, genera testo e giustifica verbalmente la sua scelta), a destra il classificatore (più veloce, restituisce subito una probabilità `0.97` senza discorso); sotto, tre classificatori di tutti i giorni; chiude "Jev is a classifier, but you give it the options on every request". Dura 14 s.
 
 🎙️ **VOCE**:
-> Dove possiamo trovarli? Guardiamo i due approcci in alto.
+> Fab: Guardiamo i due approcci 
 > Un modello **generativo** come un LLM **genera testo**: è più lento e tende a **giustificare verbalmente** le proprie scelte riga dopo riga.
 
 ⏸ 4.2s
-> Un modello **discriminativo**, cioè un **classificatore**, è molto **più veloce** e non scrive spiegazioni: restituisce direttamente una **probabilità** (`0.97`).
+> zel: Un modello **discriminativo**, cioè un **classificatore**, è molto **più veloce** e non scrive spiegazioni: restituisce direttamente una **probabilità** (`0.97`).
 
 ⏸ 7.0s
-> Li usate già tutti i giorni senza saperlo: il filtro antispam, il sentiment delle recensioni, le schede di Gmail. Ognuno addestrato per un solo compito.
+> zel: Li usate già tutti i giorni senza saperlo: il filtro antispam, il sentiment delle recensioni, le schede di Gmail. Ognuno addestrato per un solo compito.
 
 ### 01b · Speaker
 
