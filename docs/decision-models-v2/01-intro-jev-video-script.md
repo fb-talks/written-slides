@@ -24,12 +24,12 @@ Legenda:
 > Slide da mostrare prima di iniziare il talk
 > Niente da dire... si inizia con la prossima slide
 
-### 08 · Who knows the difference between Jev and Gemini?
+### 08 · Who knows the difference between Decision Models and LLMs?
 
-🎬 **ANIMAZIONE**: [`slides/08-chiusura.html`](./slides/08-chiusura.html). Cinque step con pause: 1) domanda in sala "Who knows the difference between Jev and Gemini?" (2.9s); 2) il titolo sale e compaiono **Jev** a sinistra (test a crocette, 86% sure) e **Gemini** (`gemini-flash-3.5`) a destra che scrive un tema (11.2s); 3) scritta finale sulla classificazione (13.1s); 4) compaiono sopra i riquadri gli sticker `Discriminative Decision Model · task: Text Classification` e `LLM · task: Text Classification` (15.1s); 5) compaiono gli sticker `⚡ System 1` e `🧠 System 2`. Dura 18 s.
+🎬 **ANIMAZIONE**: [`slides/08-chiusura.html`](./slides/08-chiusura.html). Cinque step con pause: 1) domanda in sala "Who knows the difference between Decision Models and LLMs?" (2.9s); 2) il titolo sale e compaiono **Jev** a sinistra (test a crocette, 86% sure) e **Gemini** (`gemini-flash-3.5`) a destra che scrive un tema (11.2s); 3) scritta finale sulla classificazione (13.1s); 4) compaiono sopra i riquadri gli sticker `Discriminative Decision Model · task: Text Classification` e `LLM · task: Text Classification` (15.1s); 5) compaiono gli sticker `⚡ System 1` e `🧠 System 2`. Dura 18 s.
 
 🎙️ **VOCE**:
-> Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Jev e Gemini?**
+> Prima di iniziare, alzi la mano: **chi di voi sa già la differenza tra Decision Models e LLM?**
 
 ⏸ 2.9s
 > Partiamo da un commento: `"UGLY!!!"`.
@@ -211,6 +211,18 @@ Legenda:
 ⏸ 15.8s
 > **score**: una posizione su una scala ordinata. Per esempio: da "calmo" a "molto arrabbiato".
 > Sotto ogni tipo vedete i campi restituiti: `noul`, `choice` o `score`, e per choice e score anche **probabilities** e **confidence**.
+
+### 03b1 · Non solo Jev: le soluzioni di oggi (Cloud e Browser)
+
+🎬 **ANIMAZIONE**: [`slides/03b1-altre-soluzioni.html`](./slides/03b1-altre-soluzioni.html). In alto tre schede Cloud API affiancate (TypeSafe AI Jev, Liquid AI d1 / d1-ultra, Google Gemini Decision v1) con stop a 4.8s; sotto, card protagonista dedicata alla **Chrome Built-in AI Decisions API** (`window.DecisionModel`, proposta ufficiale Google su `explainers-by-googlers/decisions-api` e Chrome Status) con riquadro sul playground indipendente `web-ai.studio/playgrounds/decisions`. Dura 16 s.
+
+🎙️ **VOCE**:
+> Prima di vedere il codice, una premessa importante: oggi **Jev** non è più l'unica soluzione.
+> Sul cloud esistono già **Liquid AI** con **d1** e **d1-ultra** (anche immagini) e **Google** con **Gemini Decision v1** e la **Gemini Decisions API** (multimodale: testo, immagini, audio, video e PDF).
+
+⏸ 4.8s
+> Ma la novità più interessante per chi fa web è che i decision model stanno arrivando **direttamente nel browser**: il team **Chrome Built-in AI di Google** ha pubblicato la proposta ufficiale della **Decisions API** (`window.DecisionModel`, su `explainers-by-googlers/decisions-api` e Chrome Status) per eseguire decisioni on-device direttamente dal browser, senza chiamate al cloud.
+> E si può già sperimentare su `web-ai.studio/playgrounds/decisions`: il sito non è ufficiale di Google, è un playground della community con un'estensione Chrome che fa da polyfill locale via LiteRT.js.
 
 ### 03a · State + domande
 
