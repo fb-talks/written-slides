@@ -193,7 +193,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fafbff; }
 }
 .notes-place-item:hover { background: var(--stage); }
 .notes-place-item svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #6b7280; stroke-width: 2; }
-.presenter .notes-head { display: none; }
+/* Notes window (P): the top row keeps only Edit, Preview and Save; no timeline (the slide is in the other window),
+   no status, author, ⋮ or ✕ */
+.presenter .notes-head > :not(.notes-head-edit, .notes-head-preview, .notes-head-save) { display: none; }
+.presenter .notes-head { justify-content: flex-start; }
+.presenter .notes:not(.is-editing) .notes-head:has(> .notes-head-edit[hidden]) { display: none; }
 .notes-head-save { display: none; height: 30px; padding: 0 14px; }
 .notes-head-preview { display: none; height: 30px; padding: 0 12px; }
 .notes-head-edit { height: 30px; padding: 0 12px; margin-right: auto; }

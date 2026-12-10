@@ -426,8 +426,18 @@ if (reopen) {
   try { saved = JSON.parse(sessionStorage.getItem(SCROLL) || "null"); } catch {}
   const row = saved && saved.view === menuView ? menuRows().find((a) => a.getAttribute("href") === saved.href) : null;
   const restore = () => {
-    if (row) menu.scrollTop += row.getBoundingClientRect().top - menu.getBoundingClientRect().top - saved.dy;
-    else menu.querySelector(`.menu-${menuView} .current`)?.scrollIntoView({ block: "center" });
+    const cur = menu.querySelector(`.menu-${menuView} .current`);
+    if (!row) return cur?.scrollIntoView({ block: "center" });
+    menu.scrollTop += row.getBoundingClientRect().top - menu.getBoundingClientRect().top - saved.dy;
+    // Reached with ← / → (or from the notes window): the current slide may be out of the saved view, then the list
+    // scrolls just enough to show it (between the sticky head and foot, with a little margin)
+    if (!cur) return;
+    const box = menu.getBoundingClientRect();
+    const top = box.top + (menu.querySelector(".menu-head")?.offsetHeight ?? 0) + 8;
+    const bottom = box.bottom - (menu.querySelector(".menu-foot")?.offsetHeight ?? 0) - 8;
+    const r = cur.getBoundingClientRect();
+    if (r.top < top) menu.scrollTop -= top - r.top;
+    else if (r.bottom > bottom) menu.scrollTop += r.bottom - bottom;
   };
   // The menu is in the page a few lines below: restore once it is there and laid out
   requestAnimationFrame(restore);
